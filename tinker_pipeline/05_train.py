@@ -18,11 +18,10 @@ from torch_geometric.loader import DataLoader
 from torch_geometric.nn import GATv2Conv, global_mean_pool, global_add_pool
 from torch_geometric.nn.aggr import AttentionalAggregation
 
-# ── Configuration ─────────────────────────────────────────────────────────────
+# ── Configuration
 DATASET_DIR = Path("Graph_pKa/Features_Paper/Datasets")
 RESULTS_DIR = Path("Graph_pKa/Results/Training_Paper")
 RADII       = [7, 8, 9, 10, 11]
-# ─────────────────────────────────────────────────────────────────────────────
 
 def set_seed(seed: int = 42) -> None:
     random.seed(seed)
@@ -34,16 +33,10 @@ def set_seed(seed: int = 42) -> None:
     os.environ["PYTHONHASHSEED"] = str(seed)
     torch.set_num_threads(1)
 
-# ════════════════════════════════════════════════════════════════════════════
 # Model — mirrors GATConv class in Graph_pKa/Net/GNN_Grid_Search/GAT.py
-# ════════════════════════════════════════════════════════════════════════════
 
 class GATModelPaper(torch.nn.Module):
-    """Single GATv2Conv layer → mean pool → Linear.
-
-    Matches the architecture reported as GAT_1 (best performing) in the paper.
-    No edge features, no multiple GNN layers, no batch normalisation.
-    """
+    """Single GATv2Conv layer → mean pool → Linear."""
     def __init__(self, input_dim: int, hidden_channels: int, heads: int, dropout: float,
                  readout: str = "mean", num_layers: int = 1, edge_dim: int | None = None):
         super().__init__()
@@ -98,9 +91,7 @@ class GATModelPaper(torch.nn.Module):
             x = num / denom
         return self.out(x)
 
-# ════════════════════════════════════════════════════════════════════════════
 # Training helpers
-# ════════════════════════════════════════════════════════════════════════════
 
 def train_one_fold(
     model:      GATModelPaper,
@@ -120,7 +111,7 @@ def train_one_fold(
     no_improve = 0
 
     for epoch in range(epochs):
-        # ── Train ──────────────────────────────────────────────────────────
+        # ── Train
         model.train()
         total_loss, n_train = 0.0, 0
         for batch in train_loader:
@@ -133,7 +124,7 @@ def train_one_fold(
             total_loss += loss.item() * n_batch
             n_train    += n_batch
 
-        # ── Validate ────────────────────────────────────────────────────────
+        # ── Validate
         model.eval()
         total_abse = 0.0
         total_sque = 0.0
@@ -175,9 +166,7 @@ def train_one_fold(
 
     return best_preds
 
-# ════════════════════════════════════════════════════════════════════════════
 # Per-dataset training
-# ════════════════════════════════════════════════════════════════════════════
 
 def train_dataset(
     dataset_idx: int,
@@ -257,9 +246,7 @@ def train_dataset(
         "mean_RMSE":   mean_rmse,
     }
 
-# ════════════════════════════════════════════════════════════════════════════
 # Main
-# ════════════════════════════════════════════════════════════════════════════
 
 def main() -> None:
     parser = argparse.ArgumentParser(

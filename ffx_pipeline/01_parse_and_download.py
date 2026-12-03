@@ -6,7 +6,7 @@ import urllib.request
 import urllib.error
 import pandas as pd
 
-# ── Configuration ────────────────────────────────────────────────────────────
+# ── Configuration
 CSV_PATH        = "1-PKAD-R-2025-09-03.csv"        # path to PKAD-R file
 OUT_DIR         = "data"
 PDB_DIR         = os.path.join(OUT_DIR, "raw_pdbs")
@@ -22,7 +22,6 @@ MAIN_ONLY = True
 RCSB_URL = "https://files.rcsb.org/download/{pdb_id}.pdb"
 
 SLEEP_BETWEEN_DOWNLOADS = 0.3
-# ─────────────────────────────────────────────────────────────────────────────
 
 def parse_pka(raw: str):
     

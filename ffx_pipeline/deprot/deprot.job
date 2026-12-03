@@ -1,0 +1,13 @@
+#!/bin/bash
+# usage (from ffx_pipeline/deprot): qsub -t 1-N deprot.job ids.txt
+#$ -N deprot
+#$ -q all.q
+#$ -pe smp 8
+#$ -l h_rt=08:00:00
+#$ -r y
+#$ -j y
+#$ -cwd
+#$ -V
+#$ -S /bin/bash
+export FFX_MEMORY=16G
+./run_one.sh $(sed -n "${SGE_TASK_ID}p" "$1")

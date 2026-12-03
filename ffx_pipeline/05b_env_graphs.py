@@ -1,31 +1,5 @@
-"""
-05b_env_graphs.py
-
-Environment graphs for the step-6 model.  The original Graph_pKa graph holds
-only the titratable residue's own ~10-25 atoms, so the environment — which is
-what shifts a pKa — enters only as a handful of counts.  Here each labelled
-residue becomes a graph of ALL atoms within R_ENV Å of its titratable group,
-carrying AMOEBA permanent + induced multipole information.
-
-Per graph (saved as plain numpy, so building needs no torch):
-  x        (N, F)   rotation-invariant node scalars (see NODE_FEATURES)
-  pos      (N, 3)   coordinates relative to the titratable-group centre,
-                    in the residue backbone frame (CA→C, CA-C-O plane)
-  vec      (N, 2, 3) permanent dipole, induced dipole (same frame)
-  edge_index (2, E) radius graph (R_EDGE Å), both directions
-  edge_dist  (E,)
-  target_mask (N,)  1 for atoms of the titratable residue (readout pool)
-  graph_feat (G,)   site-level physics: electrostatic potential at the centre
-                    from environment charges / permanent dipoles / induced
-                    dipoles (target residue excluded), counts, SASA proxy
-  y, pka_phys, res_name, pdb_id, chain, res_id
-
-Inputs are the same FFX outputs 05_prepare_features.py reads (--mode genz,
-rotopt or titrate), plus optional data/genz_pka.csv for pka_phys.
-
-Run:  python 05b_env_graphs.py --mode genz
-      python 05b_env_graphs.py --mode rotopt --pdb-dir data/fixed_pdbs   # old data
-"""
+"""Environment graphs for the step-6 model.
+python 05b_env_graphs.py --mode rotopt --pdb-dir data/fixed_pdbs   # old data"""
 from __future__ import annotations
 
 import argparse

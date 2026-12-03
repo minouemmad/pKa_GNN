@@ -15,7 +15,7 @@ import torch
 from sklearn.decomposition import PCA
 from torch_geometric.loader import DataLoader
 
-# ── Configuration ─────────────────────────────────────────────────────────────
+# ── Configuration
 RADII = [7, 8, 9, 10, 11]
 
 # Feature-group definitions (regex applied to feature-name list).  Each group
@@ -36,26 +36,14 @@ FEATURE_GROUPS: list[tuple[str, str]] = [
     # detect it via column index in build_feature_names().
     ("atom_label_one_hot", r"^atom_label_oh_\d+$"),
 ]
-# ─────────────────────────────────────────────────────────────────────────────
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s  %(message)s")
 log = logging.getLogger(__name__)
 
-# ════════════════════════════════════════════════════════════════════════════
 # Feature-name reconstruction
-# ════════════════════════════════════════════════════════════════════════════
 
 def build_feature_names(feat_dir: Path, radius: int, n_cols: int) -> list[str]:
-    """Reconstruct the column ordering used when 06_create_datasets.py built `x`.
-
-    06 reads each per-residue feature CSV, drops 'Expt. pKa' and 'atom_label',
-    keeps only numeric columns, fills NaN with 0, then appends a 10-dim
-    one-hot encoding of the original `atom_label` integer column.
-
-    We sample one feature CSV from the requested radius to read the column
-    order; the names of the appended atom-label OHE entries are synthesised
-    as 'atom_label_oh_0' … 'atom_label_oh_9'.
-    """
+    """Reconstruct the column ordering used when 06_create_datasets.py built `x`."""
     radius_dir = feat_dir / "Node_Feature_Vectors" / str(radius)
     candidates = sorted(radius_dir.glob("*.csv"))
     if not candidates:
@@ -91,9 +79,7 @@ def assign_groups(feature_names: list[str]) -> dict[str, list[int]]:
                 break
     return {g: cols for g, cols in groups.items() if cols}
 
-# ════════════════════════════════════════════════════════════════════════════
 # PCA
-# ════════════════════════════════════════════════════════════════════════════
 
 def stack_node_features(data_list) -> np.ndarray:
     """Concatenate every graph's `x` along the node axis → (N_total, F)."""
@@ -153,9 +139,7 @@ def run_pca(
         feats = ", ".join(f"{r['feature']}({r['loading']:+.2f})" for _, r in top.iterrows())
         log.info(f"  PC{k+1} ({pca.explained_variance_ratio_[k]*100:5.1f}%) : {feats}")
 
-# ════════════════════════════════════════════════════════════════════════════
 # Permutation importance
-# ════════════════════════════════════════════════════════════════════════════
 
 def _import_train_module() -> object:
     """Import 07_train.py as a module (filename starts with a digit)."""
@@ -258,9 +242,7 @@ def permutation_importance(
     )
     log.info(f"  Permutation importance → {out_dir / 'permutation_importance.csv'}")
 
-# ════════════════════════════════════════════════════════════════════════════
 # Main
-# ════════════════════════════════════════════════════════════════════════════
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="PCA + permutation importance for FFX-GNN features")

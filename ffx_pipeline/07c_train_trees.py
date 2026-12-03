@@ -1,27 +1,5 @@
-"""
-07c_train_trees.py
-
-Tree / linear models on per-site descriptors — KaML ("are trees all you need?")
-found gradient-boosted trees on hand-built features beat its GAT on PKAD-3, and
-KaML-ESM / pKALM get RMSE ~0.7-0.8 from a small head on ESM embeddings alone.
-Run on exactly the same seq30 folds as 07b so results are paired, and so
-08_aggregate.py can ensemble them with the GNN.
-
-Descriptors (all derived from the 05b environment graphs, i.e. AMOEBA based):
-  site physics   potential at the titratable group from environment charges /
-                 permanent / induced dipoles, total and by 0-4/4-6/6-8/8-10 Å shell
-  packing        heavy-atom counts per shell, exposure asymmetry
-  polar contacts N/O atoms within 3.5 Å of the group, nearest ±charged side chain,
-                 counts of ±charged side-chain atoms within 4/6/8 Å
-  self           induced-dipole magnitude and net charge on the residue
-  + residue one-hot, PROPKA shift (--propka-feat), ESM-2 PCA (--esm-pca N)
-
-Models: hgb (HistGradientBoosting), et (ExtraTrees), ridge (ridge on standardised
-features); fixed hyper-parameters, no tuning on test folds.
-
-  python 07c_train_trees.py --graphs F/env_graphs_all.pkl --extras F/site_extras.pkl \
-      --model hgb --esm-pca 16 --propka-feat --results-dir R/hgb_esm_propka
-"""
+"""Tree and linear models on per-site descriptors from the environment graphs.
+python 07c_train_trees.py --graphs F/env_graphs_all.pkl --extras F/site_extras.pkl --model hgb --esm-pca 16 --propka-feat --results-dir R/exp"""
 from __future__ import annotations
 
 import argparse

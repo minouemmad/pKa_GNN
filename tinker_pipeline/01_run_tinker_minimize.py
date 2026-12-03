@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-# ── Paths ─────────────────────────────────────────────────────────────────────
+# ── Paths
 # Anchor everything to pKa_GNN/ regardless of the CWD used to invoke this script.
 PIPELINE_DIR = Path(__file__).resolve().parent          # pKa_GNN/tinker_pipeline/
 PKA_GNN_DIR  = PIPELINE_DIR.parent                     # pKa_GNN/
@@ -19,12 +19,12 @@ LOG_PATH     = str(PKA_GNN_DIR / "data/tinker_minimize_log.csv")
 MIN_DIR      = str(PKA_GNN_DIR / "Graph_pKa/Data/7_Energy_Minimization_Systems")
 NEUTRAL_DIR  = str(PKA_GNN_DIR / "Graph_pKa/Data/6_Neutralized_System")
 
-# ── SGE resource settings ─────────────────────────────────────────────────────
+# ── SGE resource settings
 WALLTIME     = "10000:00:00"
 MEM          = "22G"
 N_CPUS       = 20
 
-# ── Flags ─────────────────────────────────────────────────────────────────────
+# ── Flags
 DRY_RUN = "--dry"   in sys.argv
 FORCE   = "--force" in sys.argv
 
@@ -42,7 +42,7 @@ if _only_indices:
 
 LOG_FIELDS = ["pdb_id", "job_type", "job_script", "job_id", "status", "notes"]
 
-# ── Script generators ─────────────────────────────────────────────────────────
+# ── Script generators
 
 def make_prep_script(pka_gnn_abs: str) -> str:
     """Generate the one-time preprocessing job bash script."""
@@ -90,7 +90,7 @@ python tinker_pipeline/tinker_minimize_one.py --pdb-id {pdb_id}
 echo "=== {pdb_id} tinker_min done: $(date) ==="
 """
 
-# ── Utilities ─────────────────────────────────────────────────────────────────
+# ── Utilities
 
 def _write_script(path: str, text: str) -> None:
     with open(path, "w") as fh:
@@ -113,7 +113,7 @@ def _submit(script_path: str) -> tuple:
     except subprocess.TimeoutExpired:
         return -1, "qsub timed out"
 
-# ── Main ──────────────────────────────────────────────────────────────────────
+# ── Main
 
 def main() -> None:
     os.makedirs(JOBS_DIR, exist_ok=True)
@@ -149,7 +149,7 @@ def main() -> None:
         if not log_exists:
             writer.writeheader()
 
-        # ── 1. Prep job (one-time, all proteins) ─────────────────────────────
+        # ── 1. Prep job (one-time, all proteins)
         prep_script = os.path.join(JOBS_DIR, "tinker_prep.job")
         _write_script(prep_script, make_prep_script(pka_gnn_abs))
 
@@ -175,7 +175,7 @@ def main() -> None:
                              "status": status, "notes": err[:120] if err else ""})
             logf.flush()
 
-        # ── 2. Per-protein minimize jobs ──────────────────────────────────────
+        # ── 2. Per-protein minimize jobs
         for pdb_id in pdb_ids:
             uind_out  = Path(MIN_DIR) / pdb_id / f"{pdb_id}.uind"
             t_script  = os.path.join(JOBS_DIR, f"min_{pdb_id}_tinker.job")

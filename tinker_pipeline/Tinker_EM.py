@@ -62,10 +62,7 @@ def remove_water_with_mdanalysis(
     output_dir: str = "../Graph_pKa/Data/2_Cleaned_PDB",
     log_file_path: str = "../Graph_pKa/Data/2_Cleaned_PDB/mdanalysis_output.log",
 ) -> None:
-    """
-    Remove solvent (water) from PDB files using MDAnalysis.
-    Logs one line per file.
-    """
+    """Remove solvent (water) from PDB files using MDAnalysis."""
     os.makedirs(output_dir, exist_ok=True)
 
     def log(msg: str) -> None:
@@ -749,7 +746,7 @@ def filter_copy_and_iterative_neutralization(
     max_iterations: int = 10, ## The maxium neutralization iterations
     param_file: str = "../Graph_pKa/Tinker_params/amoebabio18.prm",
 ) -> list[str]:
-    # ===== HELPER FUNCTIONS =====
+    # HELPER FUNCTIONS
     def find_ohh_ohh_pattern(filepath: str) -> tuple[int | None, int | None]:
         """Find OHH-OHH pattern in XYZ file and return (first_pattern_line_idx, last_h_id)"""
         if not os.path.exists(filepath):
@@ -823,7 +820,7 @@ def filter_copy_and_iterative_neutralization(
         
         return None
 
-    # ===== STEP 1: LOAD DATA FROM CSV =====
+    # STEP 1: LOAD DATA FROM CSV
     files_with_issues = {}  # {filename: [reasons]}
     data = {}
     
@@ -853,7 +850,7 @@ def filter_copy_and_iterative_neutralization(
                 "Atom_ID_Match": None,
             }
 
-    # ===== STEP 2: WRITE DIAGNOSTIC CSV WITH ATOM ID ANALYSIS =====
+    # STEP 2: WRITE DIAGNOSTIC CSV WITH ATOM ID ANALYSIS
     diagnostic_csv = os.path.join(os.path.dirname(output_csv), "Atom_ID_Analysis.csv")
     os.makedirs(os.path.dirname(diagnostic_csv), exist_ok=True)
     with open(diagnostic_csv, "w", newline="") as csvfile:
@@ -872,7 +869,7 @@ def filter_copy_and_iterative_neutralization(
             
             writer.writerow([filename, last_dissolved, last_neutralized, difference, status])
 
-    # ===== STEP 3: IDENTIFY FILES WITH ATOM ID MISMATCH =====
+    # STEP 3: IDENTIFY FILES WITH ATOM ID MISMATCH
     for filename in data:
         last_atom_id_dissolved = data[filename]["Last_Atom_ID_Dissolved"]
         last_atom_id_neutralized = data[filename]["Last_Atom_ID_Neutralized"]
@@ -894,7 +891,7 @@ def filter_copy_and_iterative_neutralization(
                 files_with_issues[filename] = []
             files_with_issues[filename].append("Unable_to_Read_Atom_IDs")
 
-    # ===== STEP 4: WRITE OUTPUT CSV =====
+    # STEP 4: WRITE OUTPUT CSV
     os.makedirs(os.path.dirname(output_csv), exist_ok=True)
     with open(output_csv, "w", newline="") as csvfile:
         writer = csv.writer(csvfile)
@@ -903,7 +900,7 @@ def filter_copy_and_iterative_neutralization(
             reasons = ", ".join(files_with_issues[filename])
             writer.writerow([filename, reasons])
 
-    # ===== STEP 5: COPY FLAGGED FILES TO WORK DIRECTORY =====
+    # STEP 5: COPY FLAGGED FILES TO WORK DIRECTORY
     os.makedirs(work_dir, exist_ok=True)
     for filename in files_with_issues:
         source_file = os.path.join(source_dir, filename)
@@ -919,13 +916,13 @@ def filter_copy_and_iterative_neutralization(
             except Exception:
                 pass
 
-    # ===== STEP 6: SETUP DIRECTORIES AND LOGGING =====
+    # STEP 6: SETUP DIRECTORIES AND LOGGING
     os.makedirs(redo_dir, exist_ok=True)
     with open(log_file_path, "w") as file:
         file.write(f"Iterative Neutralization Log - Started at {time.ctime()}\n")
         file.write("=" * 60 + "\n")
 
-    # ===== STEP 7: RUN ITERATIVE NEUTRALIZATION =====
+    # STEP 7: RUN ITERATIVE NEUTRALIZATION
     iteration = 0
     while iteration < max_iterations:
         iteration += 1

@@ -1,19 +1,5 @@
-"""
-02_fix_structures.py
-
-Prepare raw PDB files for FFX/AMOEBA minimization:
-  1. Strip NMR ensembles to model 1
-  2. Strip hydrogens
-  3. Run PDBFixer: remove heterogens/water, replace nonstandard residues,
-     add missing internal residues/atoms (unresolved terminal tails are NOT built)
-  4. Write output without CRYST1 record
-  5. Add SSBOND records for SG–SG pairs ≤ 2.5 Å (FFX ignores CONECT)
-
-Usage:
-  python 02_fix_structures.py                    # manifest proteins → data/fixed_pdbs_v2
-  python 02_fix_structures.py --only 135L 4PTI   # subset
-  python 02_fix_structures.py --patch-ssbond --out-dir data/fixed_pdbs  # retrofit old inputs
-"""
+"""Prepare raw PDB files for FFX/AMOEBA minimization: 1.
+python 02_fix_structures.py                    # manifest proteins → data/fixed_pdbs_v2"""
 
 import os
 import csv
@@ -29,7 +15,7 @@ except ImportError:
         "Install with:  conda install -c conda-forge pdbfixer openmm"
     )
 
-# ── Configuration ─────────────────────────────────────────────────────────────
+# ── Configuration
 # PIPELINE_ROOT = ffx_pipeline/   (outputs live here)
 # REPO_ROOT     = pKa_GNN/        (shared raw inputs live here)
 PIPELINE_ROOT = Path(__file__).resolve().parent
@@ -46,9 +32,8 @@ LARGE_GAP_WARN = 10    # log internal gaps longer than this (they are still buil
 
 # Structures too broken to use — add PDB IDs here to skip them
 EXCLUDE = set()  # type: ignore[var-annotated]  # set[str], Python < 3.9 compat
-# ─────────────────────────────────────────────────────────────────────────────
 
-# ── Residue pre-processing tables ────────────────────────────────────────────
+# ── Residue pre-processing tables
 # Residue names to rename to their nearest standard equivalent before PDBFixer.
 # PDBFixer's replaceNonstandardResidues() misses these.
 _RESIDUE_REMAP = {
@@ -99,7 +84,6 @@ _RESIDUE_STRIP = {
     "A", "C", "G", "U",             # RNA
     "ADE", "CYT", "GUA", "THY",     # full-name variants
 }
-# ─────────────────────────────────────────────────────────────────────────────
 
 LOG_FIELDS = [
     "pdb_id", "status", "multi_model_stripped",
@@ -108,7 +92,7 @@ LOG_FIELDS = [
 ]
 
 
-# ── NMR multi-model stripper ──────────────────────────────────────────────────
+# ── NMR multi-model stripper
 
 def has_model_records(pdb_path: str) -> bool:
     with open(pdb_path) as f:
@@ -164,13 +148,7 @@ def strip_to_model1(pdb_path: str, out_path: str) -> int:
 
 
 def strip_hydrogens(pdb_path: str, out_path: str) -> int:
-    """Remove all H/D atoms so FFX assigns its own via AMOEBA biotypes.
-
-    Returns the number of heavy atoms written. Skipping hydrogens prevents
-    FFX PolymerUtils from failing to assign atom types to backbone H atoms
-    that PDBFixer places with non-AMOEBA-compatible names (e.g. 'H' on MET-1
-    instead of 'H1'/'H2'/'H3').
-    """
+    """Remove all H/D atoms so FFX assigns its own via AMOEBA biotypes."""
     heavy_count = 0
     lines_out = []
 
@@ -193,23 +171,8 @@ def strip_hydrogens(pdb_path: str, out_path: str) -> int:
 
 
 def preprocess_residues(pdb_path, out_path):
-    """Remap fixable non-standard residues and strip unfixable ones.
-
-    Also:
-    - Applies atom-level renaming/_ATOM_REMAP when a residue is remapped, so
-      that modified side-chain atoms get correct names and orphaned atoms with
-      no AMOEBA equivalent are dropped before PDBFixer sees them (prevents
-      "could not be assigned an atom type" crashes in FFX).
-    - Strips _RESIDUE_STRIP names from SEQRES header lines so PDBFixer's
-      findMissingResidues() never sees them (avoids KeyError on NH2 etc.).
-    - Identifies chains where ALL coordinate records would be stripped and
-      removes those chains entirely (avoids PDBFixer NoneType crash on empty
-      chains, e.g. DNA-only chains in nucleoprotein structures).
-
-    Returns (remapped_list, stripped_list) for logging.
-    Must be called AFTER strip_hydrogens so atom counts are meaningful.
-    """
-    # ── Pass 1: identify chains that will be entirely stripped ───────────────
+    """Remap fixable non-standard residues and strip unfixable ones."""
+    # ── Pass 1: identify chains that will be entirely stripped
     chain_keep  = set()   # chains with at least one non-stripped ATOM/HETATM
     chain_strip = set()   # chains where every ATOM/HETATM is stripped
     with open(pdb_path) as f:
@@ -233,7 +196,7 @@ def preprocess_residues(pdb_path, out_path):
     case_twins = {c for c in all_chains if c.islower() and c.upper() in all_chains}
     empty_chains |= case_twins
 
-    # ── Pass 2: write filtered file ──────────────────────────────────────────
+    # ── Pass 2: write filtered file
     remapped  = []
     stripped  = []
     lines_out = []
@@ -242,7 +205,7 @@ def preprocess_residues(pdb_path, out_path):
         for line in f:
             rec = line[:6].strip()
 
-            # ── SEQRES: filter out stripped residue names token-by-token ─────
+            # ── SEQRES: filter out stripped residue names token-by-token
             if rec == "SEQRES" and len(line) > 11:
                 seqres_chain = line[11]
                 if seqres_chain in empty_chains:
@@ -255,13 +218,13 @@ def preprocess_residues(pdb_path, out_path):
                 lines_out.append(prefix + "".join("%-4s" % t for t in filtered).rstrip() + "\n")
                 continue
 
-            # ── Drop all records belonging to entirely-stripped chains ────────
+            # ── Drop all records belonging to entirely-stripped chains
             if rec in ("ATOM", "HETATM", "TER", "ANISOU") and len(line) > 21:
                 chain = line[21]
                 if chain in empty_chains:
                     continue
 
-            # ── Drop TER records of stripped residues ─────────────────────────
+            # ── Drop TER records of stripped residues
             # A DNA chain that shares its chain ID with waters is not "empty",
             # so its TER would otherwise survive and precede the first ATOM
             # (PDBFixer: 'NoneType' object has no attribute '_current_chain').
@@ -272,12 +235,12 @@ def preprocess_residues(pdb_path, out_path):
                 resname   = line[17:20].strip()
                 atom_name = line[12:16].strip()
 
-                # ── Entirely-stripped residue types ───────────────────────────
+                # ── Entirely-stripped residue types
                 if resname in _RESIDUE_STRIP:
                     stripped.append(resname)
                     continue
 
-                # ── Remapped residue types ────────────────────────────────────
+                # ── Remapped residue types
                 if resname in _RESIDUE_REMAP:
                     new_resname = _RESIDUE_REMAP[resname]
 
@@ -306,12 +269,7 @@ def preprocess_residues(pdb_path, out_path):
 
 
 def trim_terminal_missing_residues(fixer) -> list:
-    """Remove N-/C-terminal entries from fixer.missingResidues (in place).
-
-    PDBFixer keys missingResidues by (chain_index, insertion_index); an index of
-    0 is before the first resolved residue and len(chain residues) is after the
-    last one.  Returns a list of 'chain:position(n)' strings for logging.
-    """
+    """Remove N-/C-terminal entries from fixer.missingResidues (in place)."""
     chains = list(fixer.topology.chains())
     trimmed = []
     for key in list(fixer.missingResidues.keys()):
@@ -325,8 +283,7 @@ def trim_terminal_missing_residues(fixer) -> list:
 
 
 def _ssbond_line(serial: int, a: tuple, b: tuple) -> str:
-    """Format an SSBOND record in the exact columns FFX's PDBFilter reads
-    (chain at col 16/30, resSeq 18-21/32-35, iCode 22/36; 1-based)."""
+    """Format an SSBOND record in the exact columns FFX's PDBFilter reads (chain at col 16/30, resSeq 18-21/32-35, iCode 22/36; 1-based)."""
     (ch1, num1, ic1), (ch2, num2, ic2) = a, b
     return (f"SSBOND {serial:3d} CYS {ch1:1s} {num1:>4s}{ic1:1s}   "
             f"CYS {ch2:1s} {num2:>4s}{ic2:1s}\n")
@@ -350,11 +307,7 @@ def _labelled_cys(pdb_id: str) -> set:
 
 
 def add_ssbond_records(pdb_path: str, cutoff: float = SSBOND_CUTOFF) -> int:
-    """Detect Cys SG–SG pairs within *cutoff* Å and prepend SSBOND records.
-
-    Any existing SSBOND lines are replaced.  Each SG participates in at most one
-    bond (closest partner first).  Returns the number of disulfides written.
-    """
+    """Detect Cys SG–SG pairs within *cutoff* Å and prepend SSBOND records."""
     with open(pdb_path) as f:
         lines = f.readlines()
     sg = []  # [(key, (x,y,z))]
@@ -398,22 +351,7 @@ RELAX_K = 10000.0      # kJ/mol/nm^2 on every heavy atom that was in the deposit
 
 
 def relax_geometry(fixer, known: set):
-    """Restrained Amber14 clean-up of the PDBFixer model (heavy-atom positions returned).
-
-    Why: FFX builds hydrogens from heavy-atom geometry.  Where a side chain is
-    nearly straight (deposited that way, e.g. 1YPI GLU B144, or built by
-    PDBFixer) or atoms overlap (rebuilt loops, 4HHB), FFX puts HB2/HB3 on the
-    same point and the first energy is NaN, or the AMOEBA SCF never converges.
-
-    Atoms in *known* (present in the deposited model) are held by a harmonic
-    restraint (0.3 A costs ~4.5 kJ/mol), atoms PDBFixer built are free.
-    Charges are zeroed: this is a bonded/steric clean-up only.  With vacuum
-    electrostatics left on, charged side chains collapsed onto each other
-    (Lys NZ / Glu OE shifts of 1-3 A in 2OXP), which is exactly the geometry a
-    pKa model must not have altered.
-    Hydrogens are added only for the minimisation and dropped again so FFX
-    still assigns its own.  Returns (positions, max displacement of known atoms in A).
-    """
+    """Restrained Amber14 clean-up of the PDBFixer model (heavy-atom positions returned)."""
     import openmm
     from openmm import unit
     from openmm.app import Modeller, ForceField, CutoffNonPeriodic, Simulation
@@ -476,7 +414,7 @@ def fix_one(pdb_id, raw_path, fixed_path):
     try:
         input_path = raw_path
 
-        # ── Strip to model 1 for NMR ensembles ───────────────────────────────
+        # ── Strip to model 1 for NMR ensembles
         if has_model_records(raw_path):
             stripped_tmp = raw_path.replace(".pdb", "_model1_tmp.pdb")
             n_atoms = strip_to_model1(raw_path, stripped_tmp)
@@ -488,7 +426,7 @@ def fix_one(pdb_id, raw_path, fixed_path):
                 log["notes"] = "MODEL strip produced 0 atoms — malformed PDB"
                 return log
 
-        # ── Strip all hydrogens before PDBFixer ───────────────────────────────
+        # ── Strip all hydrogens before PDBFixer
         noh_tmp = input_path.replace(".pdb", "_noh_tmp.pdb")
         n_heavy = strip_hydrogens(input_path, noh_tmp)
         if n_heavy == 0:
@@ -497,7 +435,7 @@ def fix_one(pdb_id, raw_path, fixed_path):
             return log
         input_path = noh_tmp
 
-        # ── Remap / strip non-standard residues before PDBFixer ───────────────
+        # ── Remap / strip non-standard residues before PDBFixer
         prepro_tmp = input_path.replace(".pdb", "_prepro_tmp.pdb")
         remapped, stripped = preprocess_residues(input_path, prepro_tmp)
         input_path = prepro_tmp
@@ -506,7 +444,7 @@ def fix_one(pdb_id, raw_path, fixed_path):
         if stripped:
             log["notes"] = (log["notes"] + " stripped:" + ",".join(sorted(set(stripped)))).strip()
 
-        # ── PDBFixer ──────────────────────────────────────────────────────────
+        # ── PDBFixer
         fixer = PDBFixer(filename=input_path)
 
         if fixer.topology is None:
@@ -601,10 +539,14 @@ def main():
     ap.add_argument("--force", action="store_true", help="overwrite existing *_input.pdb")
     ap.add_argument("--patch-ssbond", action="store_true",
                     help="Only add SSBOND records to existing *_input.pdb files in --out-dir")
+    ap.add_argument("--raw-dir", default=None, help="raw PDB directory (default data/raw_pdbs)")
+    ap.add_argument("--manifest", default=None, help="manifest CSV (default data/manifest.csv)")
     args = ap.parse_args()
     fixed_dir = args.out_dir
-    global RELAX
+    global RELAX, RAW_DIR, MANIFEST
     RELAX = args.relax
+    RAW_DIR = args.raw_dir or RAW_DIR
+    MANIFEST = args.manifest or MANIFEST
 
     if args.patch_ssbond:
         for p in sorted(Path(fixed_dir).glob("*/*_input.pdb")):

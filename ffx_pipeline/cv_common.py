@@ -1,6 +1,4 @@
-"""Shared, deterministic CV splitting so every model (GNN, trees, ensembles) is
-scored on exactly the same sequence-cluster folds, including when folds are run
-as separate SGE array tasks."""
+"""Shared, deterministic CV splitting so every model (GNN, trees, ensembles) is scored on exactly the same sequence-cluster folds, including when folds are run as separate SGE array tasks."""
 from __future__ import annotations
 
 import numpy as np
@@ -8,9 +6,7 @@ from sklearn.model_selection import GroupKFold
 
 
 def make_folds(groups: list[str], n_folds: int = 10, seed: int = 42, val_frac: float = 0.15):
-    """Return [(train_idx, val_idx, test_idx), ...].  Whole groups (seq30 clusters)
-    stay together; the inner-validation groups are drawn from the training groups
-    with an RNG that depends only on (seed, fold)."""
+    """Return [(train_idx, val_idx, test_idx), ...]."""
     ug = sorted(set(groups))
     np.random.default_rng(seed).shuffle(ug)
     lut = {g: i for i, g in enumerate(ug)}

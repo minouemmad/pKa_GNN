@@ -27,11 +27,7 @@ def find_largest_xyz(pdb_dir: Path, pdb_id: str) -> Optional[Path]:
     return candidates[-1][1]
 
 def parse_tinker_xyz(xyz_path: Path) -> list[dict]:
-    """Parse Tinker XYZ.  Returns list of {serial, name, x, y, z}.
-
-    Stops at the first O–H–H–O–H–H pattern (water).  Also stops at any
-    non-protein ion token (e.g. 'Cl-').
-    """
+    """Parse Tinker XYZ."""
     atoms: list[dict] = []
     raw_lines: list[list[str]] = []
 
@@ -104,12 +100,7 @@ def write_final_pdb(
     tinker_atoms: list[dict],
     out_pdb: Path,
 ) -> tuple[bool, str]:
-    """Replace coordinates of heavy atoms in input_pdb with tinker_atoms.
-
-    Tinker file may include H atoms; we strip those and align by sequence
-    position to the input PDB ATOM records (which are all heavy in
-    PDBFixer-prepared input).
-    """
+    """Replace coordinates of heavy atoms in input_pdb with tinker_atoms."""
     # Filter Tinker heavy atoms (drop H)
     tinker_heavy = [a for a in tinker_atoms if not is_hydrogen(a["name"])]
 

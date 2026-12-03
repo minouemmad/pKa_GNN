@@ -14,7 +14,7 @@ except ImportError:
         "Install with:  conda install -c conda-forge pdbfixer openmm"
     )
 
-# ── Configuration ─────────────────────────────────────────────────────────────
+# ── Configuration
 PIPELINE_ROOT = Path(__file__).resolve().parent   # tinker_pipeline/
 REPO_ROOT     = PIPELINE_ROOT.parent              # pKa_GNN/
 RAW_DIR   = str(REPO_ROOT     / "data/raw_pdbs")
@@ -24,9 +24,8 @@ LOG_PATH  = str(PIPELINE_ROOT / "data/fix_log.csv")
 # Structures too broken to use — add PDB IDs here to skip them
 # e.g. EXCLUDE = {"3WU2", "7M2Z", "1XSN"}
 EXCLUDE = set()  # type: ignore[var-annotated]  # set[str], Python < 3.9 compat
-# ─────────────────────────────────────────────────────────────────────────────
 
-# ── Residue pre-processing tables ────────────────────────────────────────────
+# ── Residue pre-processing tables
 # Residue names to rename to their nearest standard equivalent before PDBFixer.
 # PDBFixer's replaceNonstandardResidues() misses these.
 _RESIDUE_REMAP = {
@@ -51,7 +50,6 @@ _RESIDUE_STRIP = {
     "A", "C", "G", "U",             # RNA
     "ADE", "CYT", "GUA", "THY",     # full-name variants
 }
-# ─────────────────────────────────────────────────────────────────────────────
 
 LOG_FIELDS = [
     "pdb_id", "status", "multi_model_stripped",
@@ -59,7 +57,7 @@ LOG_FIELDS = [
     "nonstandard_replaced", "large_missing_residues", "notes"
 ]
 
-# ── NMR multi-model stripper ──────────────────────────────────────────────────
+# ── NMR multi-model stripper
 
 def has_model_records(pdb_path: str) -> bool:
     with open(pdb_path) as f:
@@ -113,13 +111,7 @@ def strip_to_model1(pdb_path: str, out_path: str) -> int:
     return atom_count
 
 def strip_hydrogens(pdb_path: str, out_path: str) -> int:
-    """Remove all H/D atoms so FFX assigns its own via AMOEBA biotypes.
-
-    Returns the number of heavy atoms written. Skipping hydrogens prevents
-    FFX PolymerUtils from failing to assign atom types to backbone H atoms
-    that PDBFixer places with non-AMOEBA-compatible names (e.g. 'H' on MET-1
-    instead of 'H1'/'H2'/'H3').
-    """
+    """Remove all H/D atoms so FFX assigns its own via AMOEBA biotypes."""
     heavy_count = 0
     lines_out = []
 
@@ -141,19 +133,8 @@ def strip_hydrogens(pdb_path: str, out_path: str) -> int:
     return heavy_count
 
 def preprocess_residues(pdb_path, out_path):
-    """Remap fixable non-standard residues and strip unfixable ones.
-
-    Also:
-    - Strips _RESIDUE_STRIP names from SEQRES header lines so PDBFixer's
-      findMissingResidues() never sees them (avoids KeyError on NH2 etc.).
-    - Identifies chains where ALL coordinate records would be stripped and
-      removes those chains entirely (avoids PDBFixer NoneType crash on empty
-      chains, e.g. DNA-only chains in nucleoprotein structures like 1XSN).
-
-    Returns (remapped_list, stripped_list) for logging.
-    Must be called AFTER strip_hydrogens so atom counts are meaningful.
-    """
-    # ── Pass 1: identify chains that will be entirely stripped ───────────────
+    """Remap fixable non-standard residues and strip unfixable ones."""
+    # ── Pass 1: identify chains that will be entirely stripped
     # Also collect chains mentioned only in SEQRES (no ATOM/HETATM at all) —
     # PDBFixer creates empty chain objects for these which triggers the
     # '_current_chain' AttributeError in findMissingResidues().
@@ -177,7 +158,7 @@ def preprocess_residues(pdb_path, out_path):
     # objects for SEQRES-only chains, triggering _current_chain AttributeError).
     empty_chains = (chain_strip - chain_keep) | (chain_seqres - chain_keep - chain_strip)
 
-    # ── Pass 2: write filtered file ──────────────────────────────────────────
+    # ── Pass 2: write filtered file
     remapped  = []
     stripped  = []
     lines_out = []
@@ -233,7 +214,7 @@ def fix_one(pdb_id, raw_path, fixed_path):
     try:
         input_path = raw_path
 
-        # ── Strip to model 1 for NMR ensembles ───────────────────────────────
+        # ── Strip to model 1 for NMR ensembles
         if has_model_records(raw_path):
             stripped_tmp = raw_path.replace(".pdb", "_model1_tmp.pdb")
             n_atoms = strip_to_model1(raw_path, stripped_tmp)
@@ -245,7 +226,7 @@ def fix_one(pdb_id, raw_path, fixed_path):
                 log["notes"] = "MODEL strip produced 0 atoms — malformed PDB"
                 return log
 
-        # ── Strip all hydrogens before PDBFixer ───────────────────────────────
+        # ── Strip all hydrogens before PDBFixer
         # FFX/AMOEBA rebuilds H positions itself; PDBFixer-placed H atoms often
         # carry PDB-convention names that don't match AMOEBA biotypes.
         noh_tmp = input_path.replace(".pdb", "_noh_tmp.pdb")
@@ -256,7 +237,7 @@ def fix_one(pdb_id, raw_path, fixed_path):
             return log
         input_path = noh_tmp
 
-        # ── Remap / strip non-standard residues before PDBFixer ───────────────
+        # ── Remap / strip non-standard residues before PDBFixer
         prepro_tmp = input_path.replace(".pdb", "_prepro_tmp.pdb")
         remapped, stripped = preprocess_residues(input_path, prepro_tmp)
         input_path = prepro_tmp
@@ -265,7 +246,7 @@ def fix_one(pdb_id, raw_path, fixed_path):
         if stripped:
             log["notes"] = (log["notes"] + " stripped:" + ",".join(sorted(set(stripped)))).strip()
 
-        # ── PDBFixer ──────────────────────────────────────────────────────────
+        # ── PDBFixer
         fixer = PDBFixer(filename=input_path)
 
         if fixer.topology is None:

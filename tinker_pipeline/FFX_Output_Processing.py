@@ -53,15 +53,7 @@ AMINO_ACID_3_TO_FULL = {
 # Step 0 – Build biotype lookup table from amoebabio18.prm
 
 def load_biotype_table(param_file: Path = PARAM_FILE) -> dict[tuple[str, str], int]:
-    """Parse biotype lines in the AMOEBA .prm file.
-
-    Returns
-    -------
-    dict mapping (residue_full_name_lower, atom_name_upper) → AMOEBA atom-type int.
-
-    Example:
-        "biotype  7  N  "Alanine"  7"  →  ("alanine", "N") → 7
-    """
+    """Parse biotype lines in the AMOEBA .prm file."""
     table: dict[tuple[str, str], int] = {}
     pattern = re.compile(
         r'^biotype\s+\d+\s+(\S+)\s+"([^"]+)"\s+(\d+)', re.IGNORECASE
@@ -103,24 +95,7 @@ def collect_ffx_outputs(
     pdb_id_list: list[str] | None = None,
     overwrite: bool = False,
 ) -> dict[str, list[str]]:
-    """Copy and rename FFX Step-4 outputs into the local Data/ directories.
-
-    Parameters
-    ----------
-    cluster_output_dir : str
-        Local path to the directory containing the SGE job output files
-        (e.g., a rsync'd copy of the cluster fixed_pdbs folder).
-    pdb_id_list : list[str] | None
-        If given, only process these PDB IDs.  Otherwise, all IDs discovered.
-    overwrite : bool
-        Whether to overwrite existing files in Data/.
-
-    The function searches for, per protein ID:
-        {ID}_fixed_min_2.pdb_2   (preferred Step-4 output)
-        {ID}_fixed_min.pdb_2     (fallback)
-        {ID}_fixed_min_2.uind    (preferred)
-        {ID}_fixed_min.uind      (fallback)
-    """
+    """Copy and rename FFX Step-4 outputs into the local Data/ directories."""
     DATA_FINAL_PDB.mkdir(parents=True, exist_ok=True)
     DATA_UIND.mkdir(parents=True, exist_ok=True)
     DATA_MPOLES.mkdir(parents=True, exist_ok=True)
@@ -199,13 +174,7 @@ def collect_ffx_outputs(
 # Step 2 – Parse FFX final PDB
 
 def parse_ffx_pdb(pdb_path: Path) -> pd.DataFrame:
-    """Parse ATOM/HETATM records from an FFX-minimised PDB.
-
-    Returns a DataFrame with columns:
-        atom_number, atom_name, residue_name, chain_id,
-        residue_seq, x, y, z
-    Only standard amino acid residues are returned (water / ions discarded).
-    """
+    """Parse ATOM/HETATM records from an FFX-minimised PDB."""
     rows = []
     with open(pdb_path) as fh:
         for line in fh:
@@ -246,14 +215,7 @@ def assign_amoeba_types(df: pd.DataFrame) -> pd.DataFrame:
 # Step 4 – Read FFX .uind induced-dipole file
 
 def read_uind(uind_path: Path) -> dict[int, tuple[float, float, float]]:
-    """Parse an FFX .uind file.
-
-    FFX format (from AlgorithmsCommand.saveInducedDipoles):
-        {natoms}  {name}
-        {index}  {atom_name}  {ux}  {uy}  {uz}
-
-    Returns dict  atom_index → (ux, uy, uz).
-    """
+    """Parse an FFX .uind file."""
     result: dict[int, tuple[float, float, float]] = {}
     with open(uind_path) as fh:
         lines = fh.readlines()
@@ -293,10 +255,7 @@ def attach_uind(df: pd.DataFrame, uind_path: Path | None) -> pd.DataFrame:
 MPOLE_COLS = ["q", "px", "py", "pz", "Qxx", "Qxy", "Qxz", "Qyy", "Qyz", "Qzz"]
 
 def read_mpoles(mpoles_path: Path) -> dict[int, dict[str, float]]:
-    """Parse a .mpoles file produced by PrintMultipoles.groovy.
-
-    Returns dict  atom_index → {q, px, py, pz, Qxx, Qxy, Qxz, Qyy, Qyz, Qzz}.
-    """
+    """Parse a .mpoles file produced by PrintMultipoles.groovy."""
     result: dict[int, dict[str, float]] = {}
     with open(mpoles_path) as fh:
         lines = fh.readlines()
@@ -331,13 +290,7 @@ def _normalize(v: np.ndarray) -> np.ndarray:
     return v / n if n > 1e-12 else v
 
 def _build_local_frame(ca: np.ndarray, c: np.ndarray, o: np.ndarray):
-    """Return rotation matrix R and origin (ca).
-
-    Convention (same as Tinker_Output_Processing.py):
-      x_axis = CA → C direction
-      z_axis = perpendicular to CA-C-O plane
-      y_axis = z × x
-    """
+    """Return rotation matrix R and origin (ca)."""
     x = _normalize(c - ca)
     z = _normalize(np.cross(c - ca, o - c))
     y = np.cross(z, x)
@@ -345,11 +298,7 @@ def _build_local_frame(ca: np.ndarray, c: np.ndarray, o: np.ndarray):
     return R, ca
 
 def compute_local_frame(df: pd.DataFrame) -> pd.DataFrame:
-    """Add local-frame coordinate columns (lx, ly, lz) to the atom DataFrame.
-
-    Groups by (chain_id, residue_seq) and finds the backbone N-CA-C-O pattern
-    to define each residue's local frame.  Atoms without a valid frame get NaN.
-    """
+    """Add local-frame coordinate columns (lx, ly, lz) to the atom DataFrame."""
     df = df.copy()
     lx_col = np.full(len(df), np.nan)
     ly_col = np.full(len(df), np.nan)
@@ -422,12 +371,7 @@ def build_node_features(
     radii: list[int] = RADII,
     use_mpoles: bool = True,
 ) -> dict[int, dict[str, pd.DataFrame]]:
-    """Build per-titratable-residue node feature DataFrames for each radius.
-
-    Returns
-    -------
-    dict radius → {"{pdb_id}_{chain}_{seq}.{res3}" : feature_DataFrame}
-    """
+    """Build per-titratable-residue node feature DataFrames for each radius."""
     results: dict[int, dict[str, pd.DataFrame]] = {r: {} for r in radii}
 
     # Build a lookup of (chain, seq) → pKa from the experimental CSV
@@ -511,11 +455,7 @@ def build_adjacency_matrix(
     radius: float,
     com: np.ndarray,
 ) -> pd.DataFrame:
-    """Binary adjacency matrix (with self-loops) between residues in the neighbourhood.
-
-    Rows/columns are residue labels; an edge exists if any two atoms of different
-    residues are within `radius` Å, or it is the self-residue (self-loop).
-    """
+    """Binary adjacency matrix (with self-loops) between residues in the neighbourhood."""
     dists = np.linalg.norm(df[["x", "y", "z"]].values - com, axis=1)
     nbr = df[dists <= radius].copy()
 
@@ -554,12 +494,7 @@ def process_protein(
     expt_pka_df: pd.DataFrame | None = None,
     use_mpoles: bool = True,
 ) -> bool:
-    """Run the full local pipeline for one protein ID.
-
-    Reads from Data/1_FFX_Final_PDB/, Data/2_Uind_Files/, Data/3_Mpoles_Files/.
-    Writes feature CSVs to Features/Per_Protein/{pdb_id}/ and
-    Features/Node_Feature_Vectors/{radius}/.
-    """
+    """Run the full local pipeline for one protein ID."""
     pid = pdb_id.upper()
     pdb_path   = DATA_FINAL_PDB / f"{pid}_final.pdb"
     uind_path  = DATA_UIND      / f"{pid}.uind"
@@ -645,11 +580,7 @@ def process_protein(
 # Main pipeline – process all proteins
 
 def load_experimental_pka(csv_path: Path = PKAD_CSV) -> pd.DataFrame | None:
-    """Load the PKAD experimental pKa CSV.
-
-    Expected columns: PDB_ID (or pdb_id), chain_id, res_num, pKa (or similar).
-    Returns None if the file does not exist.
-    """
+    """Load the PKAD experimental pKa CSV."""
     if not csv_path.exists():
         logger.warning(f"Experimental pKa CSV not found: {csv_path}")
         return None
@@ -672,15 +603,7 @@ def run_pipeline(
     pdb_ids: list[str] | None = None,
     use_mpoles: bool = True,
 ) -> None:
-    """Process all proteins found in Data/1_FFX_Final_PDB/.
-
-    Parameters
-    ----------
-    pdb_ids : list[str] | None
-        Subset of IDs to process.  None = process all found.
-    use_mpoles : bool
-        Whether to include permanent multipole features.
-    """
+    """Process all proteins found in Data/1_FFX_Final_PDB/."""
     expt_pka = load_experimental_pka()
 
     if pdb_ids is None:
@@ -705,13 +628,7 @@ def write_datasets(
     radii: list[int] = RADII,
     output_dir: Path = BASE / "Features" / "Node_Feature_Vectors" / "Subsets",
 ) -> None:
-    """Bundle per-residue CSVs + adjacency matrices into PyG-ready pickles.
-
-    Mirrors the logic in Net/create_data.py but adapted for the new file
-    naming convention (adds radius suffix to adjacency filenames).
-
-    Requires torch and torch_geometric to be installed.
-    """
+    """Bundle per-residue CSVs + adjacency matrices into PyG-ready pickles."""
     try:
         import torch
         import torch.nn.functional as F

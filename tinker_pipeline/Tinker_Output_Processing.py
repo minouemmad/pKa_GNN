@@ -21,7 +21,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-# === Centralized Amino Acid Mappings ===
+# Centralized Amino Acid Mappings
 # Standard 3-letter code to full name mapping
 AMINO_ACID_3_TO_FULL = {
     "ALA": "Alanine",
@@ -51,10 +51,7 @@ AMINO_ACID_FULL_TO_3 = {v: k for k, v in AMINO_ACID_3_TO_FULL.items()}
 AMINO_ACID_LOWERCASE_TO_3 = {k.lower(): v for k, v in AMINO_ACID_3_TO_FULL.items()}
 
 def extract_pdb_id_from_pdb_file(pdb_file):
-    """Extract PDB ID from refined PDB filename.
-    
-    Converts: /path/to/1A6K_refined_coordinates.pdb -> 1A6K
-    """
+    """Extract PDB ID from refined PDB filename."""
     return os.path.basename(pdb_file).replace("_refined_coordinates.pdb", "").split("_")[0]
 
 def normalize_atom_name_for_merge(atom_name):
@@ -65,11 +62,7 @@ def normalize_atom_name_for_merge(atom_name):
     return "H" if atom_str == "HN" else atom_str
 
 def find_pdb_files(output_dir):
-    """Find all refined PDB files in PDB-ID named subfolders.
-    
-    Returns:
-        list: Full paths to all *_refined_coordinates.pdb files found
-    """
+    """Find all refined PDB files in PDB-ID named subfolders."""
     pdb_id_pattern = re.compile(r"^[A-Za-z0-9]{4}$")
     pdb_files = []
     
@@ -108,7 +101,7 @@ def normalize_residue_name(name):
     
     return name_str
 
-# === Configuration ===
+# Configuration
 CONFIG = {
     "input_dir": "../Graph_pKa/Data/7_Energy_Minimization_Systems",
     "output_dir": "../Graph_pKa/Features",
@@ -117,10 +110,7 @@ CONFIG = {
 }
 
 def process_all_xyz_files(Dir):
-    """Convert Tinker .xyz_2 files to CSV and track solvent stop atoms.
-    
-    Creates a subfolder within Features for each .xyz_2 file.
-    """
+    """Convert Tinker .xyz_2 files to CSV and track solvent stop atoms."""
     stop_info = []
     output_csv = os.path.join(CONFIG["output_dir"], "stop_info.csv")
 
@@ -240,7 +230,7 @@ def process_all_xyz_files(Dir):
     except Exception as e:
         logger.error(f"Error writing stop_info CSV: {e}")
 
-# === Assign AMOEBAbio18 Atom Types to Converted CSV ===
+# Assign AMOEBAbio18 Atom Types to Converted CSV
 
 def map_bonds_to_atom_types(row, atom_types_df):
     """Map bond numbers to atom types from the Atom_types dataframe."""
@@ -300,7 +290,7 @@ except FileNotFoundError:
 except Exception as e:
     logger.error(f"Error loading atom types: {e}")
 
-# === Extract Dipole Moments and Combine with CSV ===
+# Extract Dipole Moments and Combine with CSV
 
 def process_all_csv_files_add_dipoles(Dir):
     """Add dipole moment vectors from .uind files to CSV data."""
@@ -367,7 +357,7 @@ def process_all_csv_files_add_dipoles(Dir):
                     logger.error(f"Error processing dipoles for {tinkerXYZ}: {e}")
                     continue
 
-# === Normalize Atoms' Coordinates within a Universal Local Frame ===
+# Normalize Atoms' Coordinates within a Universal Local Frame
 
 def process_all_csv_files_local_frame(Dir):
     failed_files = []
@@ -387,13 +377,7 @@ def process_all_csv_files_local_frame(Dir):
                         return v / norm if norm != 0 else v
 
                     def define_local_frame(ca_coords, c_coords, o_coords):
-                        """
-                        Define a local frame:
-                        - x-axis along the vector from CA to its immediate C.
-                        - z-axis perpendicular to the CA-C-O plane.
-                        - y-axis orthogonal to both x and z axes.
-                        Returns the rotation matrix and the translated CA coordinates.
-                        """
+                        """Define a local frame: - x-axis along the vector from CA to its immediate C. - z-axis perpendicular to the CA-C-O plane. - y-axis orthogonal to both x and z axes."""
                         vec_ca_c = np.array(c_coords) - np.array(ca_coords)
                         vec_c_o = np.array(o_coords) - np.array(c_coords)
 
@@ -484,7 +468,7 @@ def process_all_csv_files_local_frame(Dir):
     # Return the DataFrame of failed files
     return failed_df
 
-# === Align the Atoms with Corresponding Amino Acids ===
+# Align the Atoms with Corresponding Amino Acids
 
 def process_all_csv_files_add_description(Dir):
     df2 = pd.read_csv(
@@ -517,17 +501,10 @@ def process_all_csv_files_add_description(Dir):
 
 DESCRIPTION_DIR = CONFIG["output_dir"]
 
-# === Copy Raw PDB Files, Extract Residue Information, and Add Residue IDs ===
+# Copy Raw PDB Files, Extract Residue Information, and Add Residue IDs
 
 def copy_pdbs_and_align_descriptions(root_dir, raw_pdb_dir):
-    """
-    Combined Step 6 & 7: Copy PDB files, extract residue info to CSV, then align with
-    atomic descriptions from the molecular dynamics data.
-    
-    Parameters:
-        root_dir (str): The root directory containing the subfolders.
-        raw_pdb_dir (str): Directory containing existing PDB files (e.g., 0_Raw_PDB).
-    """
+    """Combined Step 6 & 7: Copy PDB files, extract residue info to CSV, then align with atomic descriptions from the molecular dynamics data."""
     valid_amino_acids = set(AMINO_ACID_3_TO_FULL.values())
     processed_count = 0
     summary_records = []
@@ -541,7 +518,7 @@ def copy_pdbs_and_align_descriptions(root_dir, raw_pdb_dir):
         base_name = os.path.basename(subdir_path)
         pdb_id = base_name.upper()
         
-        # ===== STEP 6: COPY PDB AND EXTRACT RESIDUE INFO =====
+        # STEP 6: COPY PDB AND EXTRACT RESIDUE INFO
         # Check for both uppercase and lowercase PDB files
         source_path = os.path.join(raw_pdb_dir, f"{pdb_id}.pdb")
         if not os.path.exists(source_path):
@@ -592,7 +569,7 @@ def copy_pdbs_and_align_descriptions(root_dir, raw_pdb_dir):
 
         logger.info(f"Processed: {output_path} -> {df1_path}")
 
-        # ===== STEP 7: ALIGN ATOMIC DESCRIPTIONS =====
+        # STEP 7: ALIGN ATOMIC DESCRIPTIONS
         # Now look for the alignment file (df1 = XYZ with dipoles and descriptions)
         df1_alignment_filename = f"{base_name}_XYZ_with_dipoles_within_local_frame_described.csv"
         df1_alignment_path = os.path.join(subdir_path, df1_alignment_filename)
@@ -689,7 +666,7 @@ def copy_pdbs_and_align_descriptions(root_dir, raw_pdb_dir):
             logger.info(f"Created _NEW.csv: {output_file_path}")
             print(f"Aligned {base_name}: PDB->CSV and atomic descriptions->_NEW.csv")
 
-            # ===== ADD RESIDUE IDS =====
+            # ADD RESIDUE IDS
             # Now read the _NEW.csv file and the PDB CSV to add Residue IDs
             try:
                 df1_for_ids = pd.read_csv(df1_path)
@@ -752,7 +729,7 @@ def copy_pdbs_and_align_descriptions(root_dir, raw_pdb_dir):
 root_dir = CONFIG["output_dir"]
 raw_pdb_dir = CONFIG["raw_pdb_dir"]
 
-# === Map Chain/Residue/Residue Number Info with PDB ===
+# Map Chain/Residue/Residue Number Info with PDB
 
 def process_all_files_in_subfolders(root_dir, failed_files_log_path, comparison_results_path):
     failed_files = []
@@ -868,7 +845,7 @@ root_dir = CONFIG["output_dir"]
 failed_files_log_path = os.path.join(CONFIG["output_dir"], "failed_files_log.csv")
 comparison_results_path = os.path.join(CONFIG["output_dir"], "comparison_results_1.csv")
 
-# === Combine all the Updated CSV Files with Bonds Info ===
+# Combine all the Updated CSV Files with Bonds Info
 
 def combine_csv_files_in_subfolders(root_dir, output_file_path, columns_to_keep):
     # List to store DataFrames from all CSV files
@@ -938,14 +915,12 @@ columns_to_keep = [
     "bonds",
 ]
 
-# === Generate PDB Files from Final CSV Data for Feature Extracting ===
+# Generate PDB Files from Final CSV Data for Feature Extracting
 
 PDB_DIR = CONFIG["output_dir"]
 
 def generate_complete_pdb_from_csv(pdb_dir):
-    """
-    Generate complete PDB files from individual _Merged.csv files in each subfolder.
-    """
+    """Generate complete PDB files from individual _Merged.csv files in each subfolder."""
     processing_log = os.path.join(pdb_dir, "pdb_generation_from_csv.log")
 
     with open(processing_log, "w") as log:
@@ -1148,10 +1123,7 @@ def create_pdb_generation_summary(pdb_dir):
         return None
 
 def calculate_neighbor_heavy_atoms(output_dir):
-    """Step 11: Count neighbor heavy atoms within specified radii for each atom.
-    
-    Outputs results to each PDB's subfolder as CSV files.
-    """
+    """Step 11: Count neighbor heavy atoms within specified radii for each atom."""
     try:
         # Find all PDB files in PDB-ID named subfolders
         pdb_files = find_pdb_files(output_dir)
@@ -1236,10 +1208,7 @@ def calculate_neighbor_heavy_atoms(output_dir):
         logger.error(f"Error in calculate_neighbor_heavy_atoms: {e}")
 
 def calculate_hbonds_and_sasa_per_atom(output_dir):
-    """Step 12: Calculate hydrogen bonds and SASA per atom.
-    
-    Outputs results to each PDB's subfolder as separate CSV files.
-    """
+    """Step 12: Calculate hydrogen bonds and SASA per atom."""
     try:
         # Find all PDB files in PDB-ID named subfolders
         pdb_files = find_pdb_files(output_dir)
@@ -1336,14 +1305,7 @@ def calculate_hbonds_and_sasa_per_atom(output_dir):
         logger.error(f"Error in calculate_hbonds_and_sasa_per_atom: {e}")
 
 def merge_feature_vectors_from_subfolders(output_dir):
-    """Step 13: Merge neighbor atoms, H-bonds, and SASA features with:
-    1. Individual PDB NEW_ID_Added_Merged.csv files (per-PDB merge)
-    2. The main edge masterfile (global merge)
-    
-    Reads features from each PDB subfolder and creates:
-    - Individual merged files with features for each PDB
-    - A global merged file combining all PDBs
-    """
+    """Step 13: Merge neighbor atoms, H-bonds, and SASA features with: 1."""
     try:
         # Read the main masterfile
         masterfile_path = os.path.join(output_dir, "Edge_Masterfile.csv")
@@ -1394,7 +1356,7 @@ def merge_feature_vectors_from_subfolders(output_dir):
                     all_sasa_data.append(df_sasa)
                     logger.debug(f"Loaded SASA CSV for {pdb_id}: {len(df_sasa)} rows")
                 
-                # === PER-PDB MERGE ===
+                # PER-PDB MERGE
                 # Merge features with individual PDB's NEW_ID_Added_Merged.csv file
                 if os.path.exists(pdb_merged_csv) and df_neighbor is not None and df_hbonds is not None and df_sasa is not None:
                     try:
@@ -1653,13 +1615,7 @@ def merge_feature_vectors_from_subfolders(output_dir):
         logger.error(f"Error in merge_feature_vectors_from_subfolders: {e}", exc_info=True)
 
 def get_adjacency_matrix():
-    """Generate adjacency matrices from merged PDB features.
-    
-    Creates adjacency matrices for each residue based on bonding information,
-    and saves them to CSV format with self-loops included.
-    
-    Excludes PDBs with NaN values in Residue_Number_PDB column and PDBs from failed file processing.
-    """
+    """Generate adjacency matrices from merged PDB features."""
     edges_input = os.path.join(CONFIG["output_dir"], "merged_features_with_neighbors_hbonds_sasa.csv")
     edges_output = os.path.join(CONFIG["output_dir"], "merged_PDB_Features_bonds_updated.csv")
     failed_pdb_log = os.path.join(CONFIG["output_dir"], "Failed_Feature_Generation_PDBs.csv")
@@ -1671,7 +1627,7 @@ def get_adjacency_matrix():
         logger.error(f"Input file not found: {edges_input}")
         return
 
-    # === LOAD PDBs FAILED IN PREVIOUS PROCESSING STEP ===
+    # LOAD PDBs FAILED IN PREVIOUS PROCESSING STEP
     failed_pdb_from_files = []
     if os.path.exists(failed_files_log):
         try:
@@ -1683,7 +1639,7 @@ def get_adjacency_matrix():
         except Exception as e:
             logger.warning(f"Could not load failed files log: {e}")
     
-    # === STEP 1: IDENTIFY PDBs WITH NaN IN Residue_Number_PDB ===
+    # STEP 1: IDENTIFY PDBs WITH NaN IN Residue_Number_PDB
     logger.info("Checking for PDBs with NaN values in Residue_Number_PDB...")
     
     # Check which PDBs have NaN values in Residue_Number_PDB BEFORE conversion
@@ -1713,7 +1669,7 @@ def get_adjacency_matrix():
         failed_df.to_csv(failed_pdb_log, index=False)
         logger.info(f"Failed PDB list saved to: {failed_pdb_log}")
     
-    # === STEP 2: EXCLUDE FAILED PDBs FROM PROCESSING ===
+    # STEP 2: EXCLUDE FAILED PDBs FROM PROCESSING
     df_edges_filtered = df_edges[~df_edges["PDB"].isin(failed_pdb_list)].copy()
     
     if len(df_edges_filtered) == 0:
@@ -1842,11 +1798,7 @@ def get_adjacency_matrix():
             )
 
 def normalize_and_generate_node_features():
-    """Step 15: Normalize dataset and generate node feature vectors for all radii.
-    
-    Combines normalization, feature engineering, and node feature generation.
-    Excludes PDBs with NaN values in Residue_Number_PDB and PDBs from failed file processing.
-    """
+    """Step 15: Normalize dataset and generate node feature vectors for all radii."""
     print("\n" + "=" * 80)
     print("PHASE 1: LOAD DATA AND NORMALIZE NUMERIC FEATURES")
     print("=" * 80)
@@ -1858,7 +1810,7 @@ def normalize_and_generate_node_features():
     df = pd.read_csv(input_path)
     print(f"\nLoaded dataset shape: {df.shape}")
     
-    # === LOAD FAILED PDB LIST AND EXCLUDE THEM ===
+    # LOAD FAILED PDB LIST AND EXCLUDE THEM
     failed_pdb_list = []
     
     # Load PDBs failed due to NaN values
@@ -2144,60 +2096,60 @@ def normalize_and_generate_node_features():
 
 if __name__ == "__main__":
     try:
-        # === Step 1: Convert XYZ Files ===
+        # Step 1: Convert XYZ Files
         logger.info("Step 1: Processing XYZ files...")
         process_all_xyz_files(CONFIG["input_dir"])
 
-        # === Step 2: Assign Atom Types ===
+        # Step 2: Assign Atom Types
         logger.info("Step 2: Assigning atom types...")
         process_all_csv_files_to_add_Atom_Types(CONFIG["output_dir"], Atom_types)
 
-        # === Step 3: Extract Dipole Moments ===
+        # Step 3: Extract Dipole Moments
         logger.info("Step 3: Extracting dipole moments...")
         process_all_csv_files_add_dipoles(CONFIG["output_dir"])
 
-        # === Step 4: Local Frame Transformation ===
+        # Step 4: Local Frame Transformation
         logger.info("Step 4: Transforming coordinates to local frame...")
         process_all_csv_files_local_frame(CONFIG["output_dir"])
 
-        # === Step 5: Add Descriptions ===
+        # Step 5: Add Descriptions
         logger.info("Step 5: Adding atomic descriptions...")
         process_all_csv_files_add_description(DESCRIPTION_DIR)
 
-        # === Step 6 & 7: Copy PDBs and Align Descriptions ===
+        # Step 6 & 7: Copy PDBs and Align Descriptions
         logger.info("Step 6 & 7: Copying PDB files and aligning descriptions...")
         copy_pdbs_and_align_descriptions(root_dir, raw_pdb_dir)
 
-        # === Step 8: Map Chain/Residue Info ===
+        # Step 8: Map Chain/Residue Info
         logger.info("Step 8: Mapping chain and residue information...")
         process_all_files_in_subfolders(root_dir, failed_files_log_path, comparison_results_path)
 
-        # === Step 9: Combine CSV Files ===
+        # Step 9: Combine CSV Files
         logger.info("Step 9: Combining CSV files...")
         combine_csv_files_in_subfolders(root_dir, output_file_path, columns_to_keep)
 
-        # === Step 10: Generate PDB Files ===
+        # Step 10: Generate PDB Files
         logger.info("Step 10: Generating PDB files from final CSV data...")
         generate_complete_pdb_from_csv(CONFIG["output_dir"])
         create_pdb_generation_summary(CONFIG["output_dir"])
 
-        # === Calculate Neighbor Atom Counts ===
+        # Calculate Neighbor Atom Counts
         logger.info("Step 11: Calculating neighbor heavy atom counts...")
         calculate_neighbor_heavy_atoms(CONFIG["output_dir"])
 
-        # === Calculate H-bonds and SASA ===
+        # Calculate H-bonds and SASA
         logger.info("Step 12: Calculating H-bonds and SASA per atom...")
         calculate_hbonds_and_sasa_per_atom(CONFIG["output_dir"])
 
-        # === Merge Feature Vectors ===
+        # Merge Feature Vectors
         logger.info("Step 13: Merging feature vectors from subfolders...")
         merge_feature_vectors_from_subfolders(CONFIG["output_dir"])
 
-        # === Generate Adjacency Matrices ===
+        # Generate Adjacency Matrices
         logger.info("Step 14: Generating adjacency matrices...")
         get_adjacency_matrix()
 
-        # === Step 15: Normalize and Generate Node Features ===
+        # Step 15: Normalize and Generate Node Features
         logger.info("Step 15: Normalizing dataset and generating node feature vectors...")
         normalize_and_generate_node_features()
         

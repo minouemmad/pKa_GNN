@@ -27,6 +27,29 @@ Structures and AMOEBA electrostatics come from Force Field X [11] with AMOEBA-bi
 Kirkwood implicit solvent [14]. Experimental pKa labels are from PKAD-R [15]. The original residue-only graph
 models are archived in `Graph_pKa_archive/` [16].
 
+## Layout
+
+Numbered scripts in `ffx_pipeline/` run in order; run them from `ffx_pipeline/` unless their usage says otherwise.
+
+| Step | Script |
+|---|---|
+| Labels and structures | `01_parse_and_download.py`, `01b_extend_manifest.py`, `02_fix_structures.py` |
+| AMOEBA minimization and titration physics | `03c_genz_pka_jobs.py` (`03_run_ffx_minimize.py` is superseded), `04_organize_ffx_output.py`, `04b_parse_genz.py`, `04c_mc_titration.py`, `06_cys_physics_jobs.py` |
+| Features | `05_prepare_features.py`, `05b_env_graphs.py`, `05c_site_extras.py`, `05d_fast_graphs.py` (no FFX) |
+| Models and scores | `07b_train_env.py`, `07c_train_trees.py`, `08_aggregate.py`, `cv_common.py`, `run_propka_baseline.py`, `run_pkai_baseline.py` |
+| Earlier GAT workflow | `06_create_datasets.py`, `07_train.py`, `08_grid_search*.py`, `09_feature_analysis.py`, `10_*.py`, `ablat*.py`, `analyze_ablation_grid.py`, `run_ablation_sweep.py` |
+
+| Directory | Contents |
+|---|---|
+| `ffx_pipeline/external_benchmarks/` | Comparisons on KaML, pKALM and PKAI data; cysteine ablations |
+| `ffx_pipeline/deprot/` | Per-site AMOEBA/GK protonation energies and their test as model features |
+| `ffx_pipeline/analysis/` | Error by burial |
+| `ffx_pipeline/cphmd/` | AMOEBA constant-pH MD setup and equilibration (work in progress; production not yet included) |
+| `tinker_pipeline/` | Tinker/AMOEBA replication of [16] |
+
+`cphmd/` needs a Force Field X build with constant-pH support and, for each protein, a `<ID>_solv.key`
+(force field, titration biases, `pH.Windows`), which is not included here.
+
 ## Benchmark
 
 566 residues from 139 PKAD-R proteins. 10-fold cross-validation grouped by PKAD-R >30% sequence-identity

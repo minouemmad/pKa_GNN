@@ -1,16 +1,5 @@
-"""
-08_aggregate.py
-
-Score every experiment on the same residues and build ensembles.
-
-  python 08_aggregate.py R/gnn_base R/hgb ... --ensemble best=gnn_a,gnn_b,hgb
-
-Each run directory holds predictions.csv or fold_*.csv (07b / 07c).  Runs with
-several seeds in one directory are averaged per residue.  Reports RMSE / MAE
-overall, without the SNase cluster, and per residue type, next to the
-references: residue-type mean (fit on training folds), model-compound pKa
-(null) and PROPKA3.
-"""
+"""Score every experiment on the same residues and build ensembles.
+python 08_aggregate.py R/gnn_base R/hgb ... --ensemble best=gnn_a,gnn_b,hgb"""
 from __future__ import annotations
 
 import argparse

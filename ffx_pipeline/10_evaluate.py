@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import pearsonr
 
-# ── Defaults from the paper ──────────────────────────────────────────────────
+# ── Defaults from the paper
 REFERENCE_PKA: dict[str, float] = {
     "ASP": 3.7,  "GLU": 4.2,  "HIS": 6.5,  "LYS": 10.4,
     "CYS": 8.6,  "TYR": 10.0,
@@ -36,9 +36,7 @@ def to_residue_code(name: str) -> str:
         return n.upper()
     return LONG_TO_CODE.get(n, n[:3].upper())
 
-# ════════════════════════════════════════════════════════════════════════════
 # Metrics
-# ════════════════════════════════════════════════════════════════════════════
 
 def _mae(y, yhat):
     return float(np.mean(np.abs(np.asarray(y) - np.asarray(yhat))))
@@ -54,8 +52,7 @@ def _pearson(y, yhat):
 
 def bootstrap_ci(y, yhat, statistic, n_boot: int = 1000,
                  alpha: float = 0.05, seed: int = 42):
-    """Return (point, low, high) for `statistic(y, yhat)` via percentile
-    bootstrap.  NaN-safe."""
+    """Return (point, low, high) for `statistic(y, yhat)` via percentile bootstrap."""
     y    = np.asarray(y,    dtype=float)
     yhat = np.asarray(yhat, dtype=float)
     n = len(y)
@@ -81,9 +78,7 @@ def metrics_with_ci(y, yhat, n_boot: int = 1000, seed: int = 42) -> dict:
         "Pearson":  r,    "Pearson_lo": r_lo, "Pearson_hi": r_hi,
     }
 
-# ════════════════════════════════════════════════════════════════════════════
 # I/O helpers
-# ════════════════════════════════════════════════════════════════════════════
 
 KEY_COLS = ["PDB_ID", "Chain_ID", "Residue_Number", "Residue_Name"]
 
@@ -100,11 +95,7 @@ def load_predictions_csv(path: Path) -> pd.DataFrame:
     return df
 
 def aggregate_ensemble(df: pd.DataFrame, label: str = "Ensemble") -> pd.DataFrame:
-    """Mean per-residue prediction across folds (and pH replicates).
-
-    Returns one row per (PDB, Chain, ResNum, ResName) with columns
-    True_pKa and `<label>` for the predicted value.
-    """
+    """Mean per-residue prediction across folds (and pH replicates)."""
     g = df.groupby(KEY_COLS, as_index=False).agg(
         True_pKa=("True_pKa", "mean"),
         Predicted_pKa=("Predicted_pKa", "mean"),
@@ -123,10 +114,7 @@ def discover_predictions(results_dir: Path) -> list[Path]:
     return files
 
 def load_baseline(path: Path, label: str) -> pd.DataFrame:
-    """Load a baseline predictions CSV.  Expected columns:
-        PDB_ID, Chain_ID, Residue_Number, Residue_Name, Predicted_pKa
-    Returns a DataFrame with KEY_COLS + `<label>`.
-    """
+    """Load a baseline predictions CSV."""
     df = pd.read_csv(path)
     rename_map = {
         "pdb_id": "PDB_ID", "PDB": "PDB_ID",
@@ -146,9 +134,7 @@ def load_baseline(path: Path, label: str) -> pd.DataFrame:
     out = df[KEY_COLS + ["Predicted_pKa"]].rename(columns={"Predicted_pKa": label})
     return out
 
-# ════════════════════════════════════════════════════════════════════════════
 # Evaluation
-# ════════════════════════════════════════════════════════════════════════════
 
 def add_delta_and_quartiles(df: pd.DataFrame,
                             bin_edges: list[float],
@@ -201,9 +187,7 @@ def evaluate_by_quartile(df: pd.DataFrame, methods: list[str],
             rows.append(row)
     return pd.DataFrame(rows)
 
-# ════════════════════════════════════════════════════════════════════════════
 # Main
-# ════════════════════════════════════════════════════════════════════════════
 
 def parse_baseline(arg: str) -> tuple[str, Path]:
     if "=" not in arg:
@@ -240,7 +224,7 @@ def main() -> None:
     if args.results_dir is None and args.predictions is None:
         parser.error("Provide --results-dir or --predictions")
 
-    # ── 1. Load and aggregate GNN predictions ─────────────────────────────
+    # ── 1. Load and aggregate GNN predictions
     if args.predictions is not None:
         pred_files = [args.predictions]
         out_dir = args.out_dir or args.predictions.parent
@@ -273,7 +257,7 @@ def main() -> None:
 
     methods = [args.label]
 
-    # ── 2. Merge baseline predictions ─────────────────────────────────────
+    # ── 2. Merge baseline predictions
     for name, path in args.baseline:
         b = load_baseline(path, label=name)
         before = len(merged)
@@ -288,11 +272,11 @@ def main() -> None:
         print(f"  --intersect-only: {len(merged)}/{before} residues kept "
               f"(all methods present)")
 
-    # ── 3. Quartile assignment ────────────────────────────────────────────
+    # ── 3. Quartile assignment
     bin_labels = [f"Q{i+1}" for i in range(len(args.bin_edges) - 1)]
     merged = add_delta_and_quartiles(merged, args.bin_edges, bin_labels)
 
-    # ── 4. Compute and save ───────────────────────────────────────────────
+    # ── 4. Compute and save
     overall = pd.DataFrame([
         evaluate_method(merged, m, args.n_boot, args.seed) for m in methods
     ])
@@ -305,7 +289,7 @@ def main() -> None:
     by_quar.to_csv(out_dir / "summary_quartiles.csv",  index=False)
     merged.to_csv(out_dir / "ensemble_predictions.csv", index=False)
 
-    # ── 5. Print a compact summary ────────────────────────────────────────
+    # ── 5. Print a compact summary
     pd.set_option("display.float_format", lambda v: f"{v:6.3f}")
     print("\n=== Overall ===")
     cols = ["method", "N", "MAE", "MAE_lo", "MAE_hi",

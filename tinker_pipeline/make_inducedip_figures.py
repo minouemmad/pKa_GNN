@@ -34,7 +34,7 @@ RES_COLORS = {
     "LYS": "#9467bd", "TYR": "#1f77b4", "CYS": "#8c564b",
 }
 
-# ─── reconstruct deterministic fold mapping ──────────────────────────────────
+# reconstruct deterministic fold mapping
 print("[1] reconstructing KFold(10, shuffle=True, random_state=42) …")
 with open(DS_PKL, "rb") as f:
     data_list = pickle.load(f)
@@ -61,7 +61,7 @@ for fold, (_, val_idx) in enumerate(kf.split(np.arange(len(data_list))), start=1
     ordered_fold.extend([fold] * len(val_idx))
 print(f"   reconstructed order length = {len(ordered_idx)}")
 
-# ─── load InducedDip predictions, average across seeds, attach residue ───────
+# load InducedDip predictions, average across seeds, attach residue
 print(f"[2] loading {VARIANT} predictions across {len(SEEDS)} seeds …")
 seed_dfs = []
 for s in SEEDS:
@@ -110,7 +110,7 @@ mean_pred = (
 print(f"   per-residue mean across seeds: {len(mean_pred)} rows")
 mean_pred["source"] = VARIANT
 
-# ─── pull CYS + TYR from BASELINE (Charge / naive rotopt allR) at r=9 ────────
+# pull CYS + TYR from BASELINE (Charge / naive rotopt allR) at r=9
 print(f"[2b] adding {HYBRID_RES} from baseline {BASELINE_CSV.name} …")
 base = pd.read_csv(BASELINE_CSV)
 base_extra = base[base["Residue_Name"].isin(HYBRID_RES)][
@@ -123,7 +123,7 @@ print(f"   baseline rows for {HYBRID_RES}: {len(base_extra)} "
 mean_pred = pd.concat([mean_pred, base_extra], ignore_index=True)
 mean_pred.to_csv(OUT / "InducedDip_per_residue_predictions.csv", index=False)
 
-# ─── per-residue table ────────────────────────────────────────────────────────
+# per-residue table
 def per_residue_table(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
     df["err"] = df["Predicted_pKa"] - df["True_pKa"]
@@ -144,7 +144,7 @@ overall_mae  = (mean_pred["Predicted_pKa"] - mean_pred["True_pKa"]).abs().mean()
 overall_rmse = np.sqrt(((mean_pred["Predicted_pKa"] - mean_pred["True_pKa"])**2).mean())
 print(f"\noverall — n={len(mean_pred)}  MAE={overall_mae:.4f}  RMSE={overall_rmse:.4f}")
 
-# ─── figure: 3-panel per-residue (matches old 03_rotopt_per_residue layout) ──
+# figure: 3-panel per-residue (matches old 03_rotopt_per_residue layout) ──
 print("\n[4] writing 03b_rotopt_per_residue_InducedDip.png …")
 fig, axes = plt.subplots(1, 3, figsize=(16, 4.6))
 
@@ -218,7 +218,7 @@ plt.savefig(OUT / "03b_rotopt_per_residue_InducedDip.png",
             dpi=170, bbox_inches="tight")
 plt.close()
 
-# ─── note: radius sweep was r=9 only for variants ────────────────────────────
+# note: radius sweep was r=9 only for variants
 print("[5] writing radius-sweep note …")
 fig, ax = plt.subplots(figsize=(9, 3.5))
 ax.axis("off")

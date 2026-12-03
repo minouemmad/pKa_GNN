@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 from sklearn.preprocessing import MinMaxScaler
 
-# ── Optional heavy dependencies ───────────────────────────────────────────────
+# ── Optional heavy dependencies
 try:
     import MDAnalysis as mda  # noqa: F401
     from MDAnalysis.analysis import distances as mda_distances
@@ -32,7 +32,7 @@ except ImportError:
         "Install with:  conda install -c conda-forge mdtraj"
     )
 
-# ── Configuration ─────────────────────────────────────────────────────────────
+# ── Configuration
 _HERE       = Path(__file__).resolve().parent   # FFX outputs: ffx_pipeline/data; labels: repo data/
 PDB_DIR     = str(_HERE / "data/fixed_pdbs")
 RAW_PDB_DIR = str(_HERE.parent / "data/raw_pdbs")
@@ -62,10 +62,7 @@ _AA3_TO_1 = {
 }
 
 def _read_chain_full_sequence(pdb_path: "Path") -> dict[str, list[tuple[int, str]]]:
-    """Return ``{chain -> [(resseq, resname_three_upper), ...]}`` listing every
-    standard residue in the order it appears in the file (one entry per
-    residue, anchored on CA atoms; first MODEL only; primary altloc only).
-    """
+    """Return ``{chain -> [(resseq, resname_three_upper), ...]}`` listing every standard residue in the order it appears in the file (one entry per residue, anchored on CA atoms; first MODEL only; primary altloc only)."""
     out: dict[str, list[tuple[int, str]]] = {}
     seen: set[tuple[str, int, str]] = set()
     with open(pdb_path) as f:
@@ -99,9 +96,7 @@ def _read_chain_full_sequence(pdb_path: "Path") -> dict[str, list[tuple[int, str
     return out
 
 def _read_chain_ionizable_sequence(pdb_path: "Path") -> dict[str, list[tuple[int, str]]]:
-    """Subset of ``_read_chain_full_sequence`` keeping only TARGET_RESIDUES.
-    Kept for backward compatibility (used by external diagnostics).
-    """
+    """Subset of ``_read_chain_full_sequence`` keeping only TARGET_RESIDUES."""
     full = _read_chain_full_sequence(pdb_path)
     return {ch: [(s, n) for s, n in seq if n in TARGET_RESIDUES]
             for ch, seq in full.items()}
@@ -110,17 +105,7 @@ def _needleman_wunsch_residue_map(
     raw_seq: list[tuple[int, str]],
     fix_seq: list[tuple[int, str]],
 ) -> tuple[dict[int, int], float]:
-    """Global Needleman-Wunsch alignment between two residue sequences.
-    Each sequence is a list of ``(resseq, resname_three)``.
-
-    Returns ``(raw_resseq_to_fix_resseq, identity_fraction)`` where the
-    mapping contains only positions where the residue types match (a residue
-    type mismatch inside the alignment is conservatively dropped from the
-    map).  ``identity_fraction`` is matches / max(len_raw, len_fix).
-
-    Match=+2, mismatch=-1, gap=-2 (favours short gaps over long mismatches —
-    PDBFixer typically inserts contiguous missing-loop residues).
-    """
+    """Global Needleman-Wunsch alignment between two residue sequences."""
     n, m = len(raw_seq), len(fix_seq)
     if n == 0 or m == 0:
         return {}, 0.0
@@ -166,13 +151,7 @@ def _match_chains(
     fix_chains: dict[str, list[tuple[int, str]]],
     min_identity: float = 0.7,
 ) -> dict[str, tuple[str, dict[int, int]]]:
-    """Find the best fixed-chain partner for every raw chain, allowing
-    PDBFixer to have renamed the chain IDs (e.g. ``A,B → C,D`` or
-    ``H,L → A,B``).  Greedy assignment by NW identity, requires
-    ``identity >= min_identity`` (default 0.7).
-
-    Returns ``{raw_chain_id -> (fix_chain_id, raw_resseq->fix_resseq mapping)}``.
-    """
+    """Find the best fixed-chain partner for every raw chain, allowing PDBFixer to have renamed the chain IDs (e.g. ``A,B → C,D`` or ``H,L → A,B``)."""
     # Score every (raw, fix) pair once.
     scores: list[tuple[float, str, str, dict[int, int]]] = []
     for r_id, r_seq in raw_chains.items():
@@ -199,20 +178,7 @@ def _build_pka_lookup_aligned(
     raw_pdb_dir: "Path",
     log,
 ) -> dict[tuple[str, str, int, str], float]:
-    """Build ``{(pdb, fixed_chain, fixed_resseq, resname) -> pka}`` by aligning
-    raw↔fixed PDBs with Needleman-Wunsch on their full CA-residue sequences.
-
-    PDBFixer (with ``keepIds=False``) may renumber and even rename chains, and
-    can insert missing residues between existing ones.  Direct ordinal
-    indexing breaks under any of those.  Instead we run NW per (raw_chain,
-    fixed_chain) pair, pick the best partner per raw chain (greedy on
-    identity, ≥0.7), and translate manifest ``res_id`` via the alignment.
-
-    Manifest entries whose chain or residue can't be mapped are kept as a
-    direct (raw_chain, raw_resseq) lookup; this gives the best possible
-    chance of recovering the residue if the fixed PDB happens to share the
-    same numbering (the common case when no missing residues were inserted).
-    """
+    """Build ``{(pdb, fixed_chain, fixed_resseq, resname) -> pka}`` by aligning raw↔fixed PDBs with Needleman-Wunsch on their full CA-residue sequences."""
     fixed_pdb_dir = Path(fixed_pdb_dir)
     raw_pdb_dir   = Path(raw_pdb_dir)
 
@@ -394,20 +360,13 @@ ATOM_LABEL_MAP: dict[tuple[str, str], int] = {
     ("O",  "SC"): 8,
     ("S",  "SC"): 9,
 }
-# ─────────────────────────────────────────────────────────────────────────────
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s  %(message)s")
 log = logging.getLogger(__name__)
 
 @contextlib.contextmanager
 def _ensure_pdb_extension(path: str):
-    """Yield a path that ends with '.pdb'.
-
-    FFX titration outputs use suffixes like '.pdb_3' which MDAnalysis and
-    mdtraj refuse to read because their format detection is extension-based.
-    If *path* already ends with '.pdb' we yield it unchanged; otherwise we
-    copy the file to a temp '.pdb' file and yield that, deleting it on exit.
-    """
+    """Yield a path that ends with '.pdb'."""
     p = Path(path)
     if p.suffix.lower() == ".pdb":
         yield str(p)
@@ -423,15 +382,10 @@ def _ensure_pdb_extension(path: str):
         except OSError:
             pass
 
-# ════════════════════════════════════════════════════════════════════════════
 # Parsing
-# ════════════════════════════════════════════════════════════════════════════
 
 def parse_pdb(path: str) -> pd.DataFrame:
-    """Read ATOM/HETATM records from a PDB file into a tidy DataFrame.
-
-    Returns columns: serial, name, resname, chain, resseq, x, y, z
-    """
+    """Read ATOM/HETATM records from a PDB file into a tidy DataFrame."""
     rows: list[dict] = []
     with open(path) as fh:
         for line in fh:
@@ -463,13 +417,7 @@ def parse_pdb(path: str) -> pd.DataFrame:
     return df
 
 def parse_uind(path: str) -> dict[int, tuple[float, float, float]]:
-    """Parse an FFX .uind induced-dipole file.
-
-    The file format is:
-        <header line>  (first token = atom count)
-        <serial>  <atom_name>  <ux>  <uy>  <uz>  ...
-    Returns {serial: (ux, uy, uz)}.
-    """
+    """Parse an FFX .uind induced-dipole file."""
     dipoles: dict[int, tuple[float, float, float]] = {}
     with open(path) as fh:
         for line in fh:
@@ -489,15 +437,7 @@ def parse_uind(path: str) -> dict[int, tuple[float, float, float]]:
 def parse_uperm(
     path: str,
 ) -> dict[int, tuple[float, float, float, float, float, float, float, float, float, float]]:
-    """Parse an FFX .uperm permanent-multipole file.
-
-    File format (written by SavePermanentMoments.groovy)::
-
-        <nAtoms>  <assemblyName>
-        <serial> <name>  <charge>  <dipX> <dipY> <dipZ>  <qXX> <qXY> <qYY> <qXZ> <qYZ> <qZZ>
-
-    Returns {serial: (charge, dipX, dipY, dipZ, qXX, qXY, qYY, qXZ, qYZ, qZZ)}.
-    """
+    """Parse an FFX .uperm permanent-multipole file."""
     perms: dict[
         int,
         tuple[float, float, float, float, float, float, float, float, float, float],
@@ -517,9 +457,7 @@ def parse_uperm(
                 continue
     return perms
 
-# ════════════════════════════════════════════════════════════════════════════
 # Atom classification and labelling
-# ════════════════════════════════════════════════════════════════════════════
 
 def classify_backbone_sidechain(atom_name: str) -> str:
     """Return 'BB' for backbone atoms, 'SC' for sidechain atoms."""
@@ -528,18 +466,11 @@ def classify_backbone_sidechain(atom_name: str) -> str:
     return "SC"
 
 def assign_atom_label(atom_name: str, bb_sc: str) -> int:
-    """Return the 0-9 integer atom label.
-
-    Uses the first character of the atom name, except 'CA' which is kept as-is
-    to distinguish alpha-carbon (BB) from any other carbon starting with 'C'.
-    Returns -1 for unmapped atoms.
-    """
+    """Return the 0-9 integer atom label."""
     key_char = "CA" if atom_name == "CA" else atom_name[0]
     return ATOM_LABEL_MAP.get((key_char, bb_sc), -1)
 
-# ════════════════════════════════════════════════════════════════════════════
 # Local backbone frame
-# ════════════════════════════════════════════════════════════════════════════
 
 def _normalize(v: np.ndarray) -> np.ndarray:
     n = np.linalg.norm(v)
@@ -548,15 +479,7 @@ def _normalize(v: np.ndarray) -> np.ndarray:
 def build_local_frame(
     ca: np.ndarray, c: np.ndarray, o: np.ndarray
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Build the residue-local orthonormal frame used for coordinate transforms.
-
-    Axes:
-        x  ← CA→C direction
-        z  ← normal to the CA-C-O plane
-        y  ← z × x  (right-handed)
-
-    Returns (R [3×3 rotation matrix], origin [CA coordinates]).
-    """
+    """Build the residue-local orthonormal frame used for coordinate transforms."""
     x_axis = _normalize(c - ca)
     z_axis = _normalize(np.cross(c - ca, o - c))
     y_axis = np.cross(z_axis, x_axis)
@@ -570,17 +493,7 @@ def apply_local_frame(
     return R.T @ (xyz - origin)
 
 def compute_local_frame_coords(df: pd.DataFrame) -> pd.DataFrame:
-    """Add recalculated_x/y/z columns by transforming each atom into its
-    residue's local backbone frame.
-
-    If Dipole_X/Y/Z columns are present, also rotates them into the local
-    frame (pure rotation, no translation) and overwrites those columns.
-    This matches the paper's feature definition where dipole components are
-    expressed along the local X/Y/Z axes.
-
-    Groups atoms by (chain, resseq).  If a residue is missing CA, C, or O,
-    the transformed coordinates/dipoles are left as NaN.
-    """
+    """Add recalculated_x/y/z columns by transforming each atom into its residue's local backbone frame."""
     df = df.reset_index(drop=True)
     rx = np.full(len(df), np.nan)
     ry = np.full(len(df), np.nan)
@@ -661,23 +574,10 @@ def compute_local_frame_coords(df: pd.DataFrame) -> pd.DataFrame:
 
     return df
 
-# ════════════════════════════════════════════════════════════════════════════
 # Neighbourhood atom counts  (MDAnalysis)
-# ════════════════════════════════════════════════════════════════════════════
 
 def compute_neighbor_counts(pdb_path: str, df: pd.DataFrame) -> pd.DataFrame:
-    """Count backbone-type heavy-atom neighbours within each radius for every atom.
-
-    Atom types counted:
-        N_Count    – backbone nitrogen (name == 'N')
-        CA_C_Count – alpha carbon or carbonyl carbon (name in {'CA', 'C'})
-        O_Count    – backbone oxygen (name == 'O')
-        S_Count    – any sulphur (name == 'S' or starts with 'S')
-
-    Own-residue atoms are excluded from all counts.
-
-    Returns a DataFrame with columns: serial, Radius_{r}A_{type}_Count for r in RADII.
-    """
+    """Count backbone-type heavy-atom neighbours within each radius for every atom."""
     u = mda.Universe(pdb_path)
     heavy = u.select_atoms("not (name H* or name [0-9]H*)")
 
@@ -726,16 +626,10 @@ def compute_neighbor_counts(pdb_path: str, df: pd.DataFrame) -> pd.DataFrame:
 
     return nbr_df
 
-# ════════════════════════════════════════════════════════════════════════════
 # H-bonds and SASA  (mdtraj)
-# ════════════════════════════════════════════════════════════════════════════
 
 def compute_hbonds_sasa(pdb_path: str, n_atoms: int) -> pd.DataFrame:
-    """Compute Baker-Hubbard H-bond counts and Shrake-Rupley SASA per atom.
-
-    Returns a DataFrame with columns:
-        serial, Number of H-Bonds as donor, Number of H-Bonds as acceptor, SASA_Value
-    """
+    """Compute Baker-Hubbard H-bond counts and Shrake-Rupley SASA per atom."""
     try:
         traj = md.load(pdb_path)
 
@@ -770,18 +664,10 @@ def compute_hbonds_sasa(pdb_path: str, n_atoms: int) -> pd.DataFrame:
             }
         )
 
-# ════════════════════════════════════════════════════════════════════════════
 # Adjacency matrix
-# ════════════════════════════════════════════════════════════════════════════
 
 def build_adjacency_matrix(res_df: pd.DataFrame) -> pd.DataFrame:
-    """Build a binary intra-residue adjacency matrix with self-loops.
-
-    Edges are added between any two atoms within BOND_CUTOFF Å.  Self-loops
-    are always included (diagonal = 1).
-
-    Rows and columns are labelled by atom name.
-    """
+    """Build a binary intra-residue adjacency matrix with self-loops."""
     coords = res_df[["x", "y", "z"]].values.astype(float)
     n      = len(res_df)
     adj    = np.eye(n, dtype=int)
@@ -795,21 +681,7 @@ def build_adjacency_matrix(res_df: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(adj, index=names, columns=names)
 
 def build_edge_features(res_df: pd.DataFrame) -> pd.DataFrame:
-    """Build a table of directed edge features for every bond in the residue.
-
-    For each directed edge i→j (including self-loops i→i) stores the
-    displacement vector (dx, dy, dz) and scalar distance expressed in the
-    residue's local backbone frame.  For self-loops all four values are 0.
-
-    Coordinates used are the already-transformed `recalculated_x/y/z` columns
-    (local-frame coords computed in compute_local_frame_coords), so no
-    additional rotation is needed here.
-
-    Returns a DataFrame with columns:
-        atom_i, atom_j, dx, dy, dz, distance
-    where atom_i / atom_j are 0-based positional indices into the residue
-    atom list (matching the row/column order of the adjacency matrix).
-    """
+    """Build a table of directed edge features for every bond in the residue."""
     # Prefer local-frame coords if available, fall back to global
     if "recalculated_x" in res_df.columns and not res_df["recalculated_x"].isna().all():
         coords = res_df[["recalculated_x", "recalculated_y", "recalculated_z"]].values.astype(float)
@@ -836,20 +708,12 @@ def build_edge_features(res_df: pd.DataFrame) -> pd.DataFrame:
 
     return pd.DataFrame(rows)
 
-# ════════════════════════════════════════════════════════════════════════════
 # Protonation-state detection
-# ════════════════════════════════════════════════════════════════════════════
 
 def detect_protonation(
     df: pd.DataFrame,
 ) -> dict[tuple[str, int], int]:
-    """Return {(chain, resseq): is_protonated} for every titratable residue.
-
-    Detection uses the FFX residue name (``resname_ffx``): FFX encodes the
-    titration state in the name (ASH/ASP, GLH/GLU, HIS(=HIP)/HID/HIE, LYS/LYD,
-    CYS/CYD, TYR/TYD).  CYS is decided by HG presence so disulfides map to 0.
-    Non-titratable residues are absent from the returned dict.
-    """
+    """Return {(chain, resseq): is_protonated} for every titratable residue."""
     out: dict[tuple[str, int], int] = {}
     name_col = "resname_ffx" if "resname_ffx" in df.columns else "resname"
     for (chain, resseq, resname), grp in df.groupby(["chain", "resseq", name_col]):
@@ -866,20 +730,10 @@ def detect_protonation(
         out[(chain, int(resseq))] = is_prot
     return out
 
-# ════════════════════════════════════════════════════════════════════════════
 # Locate completed FFX jobs (mode-aware)
-# ════════════════════════════════════════════════════════════════════════════
 
 def _find_pdb_3(folder: Path, base: str) -> Path | None:
-    """Find the minimized titration PDB that belongs to `{base}.uind`.
-
-    The final Minimize writes the next free `.pdb_N` (N >= 3) together with
-    `.uind`/`.uperm`.  Restarted jobs re-ran it, leaving pdb_4..pdb_6 while the
-    .uind was overwritten by the latest run, so preferring pdb_3 paired
-    geometry and dipoles from different runs.  Pick the pdb_N (N >= 3) whose
-    mtime is closest to the .uind mtime; fall back to pdb_2 (ManyBody output,
-    not minimized) only if nothing else exists.
-    """
+    """Find the minimized titration PDB that belongs to `{base}.uind`."""
     uind = folder / f"{base}.uind"
     cands = []
     for p in folder.glob(f"{base}.pdb_*"):
@@ -899,19 +753,7 @@ def find_completed_jobs(
     mode: str,
     phs: list[float],
 ) -> list[tuple[str, str, str, str | None, float | None]]:
-    """Return [(pdb_id, pdb_path, uind, uperm_or_None, pH_or_None), ...].
-
-    mode == 'rotopt':
-        Looks for {pdb}_rot.pdb + {pdb}_input.uind + {pdb}_input.uperm.
-        pH is None.  One record per PDB.
-
-    mode == 'titrate':
-        For each pH p in *phs* looks for {pdb}_pH{p}.pdb_3 (or .pdb_4 / .pdb_2 fallback)
-        + {pdb}_pH{p}.uind + {pdb}_pH{p}.uperm.
-        Up to len(phs) records per PDB; missing pHs are silently skipped.
-
-    Records missing the required uind file are dropped with a debug log.
-    """
+    """Return [(pdb_id, pdb_path, uind, uperm_or_None, pH_or_None), ...]."""
     d = Path(pdb_dir)
     jobs: list[tuple[str, str, str, str | None, float | None]] = []
 
@@ -968,9 +810,7 @@ def find_completed_jobs(
 
     return jobs
 
-# ════════════════════════════════════════════════════════════════════════════
 # Main
-# ════════════════════════════════════════════════════════════════════════════
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="FFX → GNN feature builder (mode-aware)")
@@ -1020,7 +860,7 @@ def main() -> None:
     for r in RADII:
         os.makedirs(os.path.join(node_dir, str(r)), exist_ok=True)
 
-    # ── Load pKa labels (with raw↔fixed renumbering alignment) ──────────────
+    # ── Load pKa labels (with raw↔fixed renumbering alignment)
     manifest = pd.read_csv(args.manifest)
     pka_lookup = _build_pka_lookup_aligned(
         manifest=manifest,
@@ -1030,7 +870,7 @@ def main() -> None:
     )
     log.info(f"Loaded {len(pka_lookup)} pKa entries from {args.manifest}")
 
-    # ── Discover completed FFX jobs ──────────────────────────────────────────
+    # ── Discover completed FFX jobs
     jobs = find_completed_jobs(args.pdb_dir, mode, phs)
     if not jobs:
         log.error(f"No completed {mode} jobs found in {args.pdb_dir}.")
@@ -1136,7 +976,7 @@ def main() -> None:
     full_df = pd.concat(all_frames, ignore_index=True)
     log.info(f"Total atoms across all proteins: {len(full_df)}")
 
-    # ── Global MinMax normalisation of neighbour counts ──────────────────────
+    # ── Global MinMax normalisation of neighbour counts
     radius_feat_cols = [
         f"Radius_{r}A_{t}"
         for r in RADII
@@ -1148,7 +988,7 @@ def main() -> None:
         full_df[avail_cols] = scaler.fit_transform(full_df[avail_cols].fillna(0))
         log.info("Applied global MinMax normalisation to neighbour-count features.")
 
-    # ── One-hot encode residue name (6-class: target residues only) ─────────
+    # ── One-hot encode residue name (6-class: target residues only)
     # Only the 6 titratable residue types get a 1; all other residues (environment
     # atoms included in the sphere) get all-zeros — consistent with the paper.
     residue_ohe_cols: list[str] = []
@@ -1158,7 +998,7 @@ def main() -> None:
         full_df[col] = (full_df["resname"] == resname_3).astype(float)
         residue_ohe_cols.append(col)
 
-    # ── Generate per-residue outputs ─────────────────────────────────────────
+    # ── Generate per-residue outputs
     base_feature_cols = residue_ohe_cols + [
         "atom_label",
         "recalculated_x",

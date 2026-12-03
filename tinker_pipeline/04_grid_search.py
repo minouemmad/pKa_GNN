@@ -19,10 +19,9 @@ from sklearn.model_selection import KFold
 from torch_geometric.loader import DataLoader
 from torch_geometric.nn import GATv2Conv, global_mean_pool
 
-# ── Default paths (relative to CWD = pKa_GNN root) ───────────────────────────
+# ── Default paths (relative to CWD = pKa_GNN root)
 DATASET_DIR = Path("Graph_pKa/Features_Paper/Datasets")
 RESULTS_DIR = Path("Graph_pKa/Results/Grid_Search_Paper_FFX")
-# ─────────────────────────────────────────────────────────────────────────────
 
 def set_seed(seed: int = 42) -> None:
     random.seed(seed)
@@ -36,9 +35,7 @@ def set_seed(seed: int = 42) -> None:
 
 set_seed(42)
 
-# ════════════════════════════════════════════════════════════════════════════
 # Data loading
-# ════════════════════════════════════════════════════════════════════════════
 
 def load_training_data(dataset_dir: Path, max_index: int = 5):
     """Load graph datasets from pickled files in *dataset_dir*."""
@@ -58,9 +55,7 @@ def load_training_data(dataset_dir: Path, max_index: int = 5):
     input_dim = data_sets[0][0].x.shape[1]
     return data_sets, input_dim
 
-# ════════════════════════════════════════════════════════════════════════════
 # Model -- identical to Graph_pKa/Net/GNN_Grid_Search/GAT.py  ::  class GATConv
-# ════════════════════════════════════════════════════════════════════════════
 
 class GATConv(torch.nn.Module):
     def __init__(self, input_dim: int, hidden_channels: int,
@@ -79,9 +74,7 @@ class GATConv(torch.nn.Module):
         x = self.pool(x, data.batch)
         return self.out(x)
 
-# ════════════════════════════════════════════════════════════════════════════
 # Prediction CSV helper
-# ════════════════════════════════════════════════════════════════════════════
 
 def save_predictions_to_csv(
     all_best_predictions: list[dict],
@@ -110,9 +103,7 @@ def save_predictions_to_csv(
     fname = f"predictions_dataset_{dataset_idx}_{tag}.csv"
     pd.DataFrame(all_best_predictions).to_csv(out_dir / fname, index=False)
 
-# ════════════════════════════════════════════════════════════════════════════
 # Core training worker  (one hyperparameter combination, called in parallel)
-# ════════════════════════════════════════════════════════════════════════════
 
 def train_and_evaluate(
     loss_function,
@@ -128,13 +119,7 @@ def train_and_evaluate(
     input_dim: int,
     results_dir: Path,
 ) -> tuple:
-    """
-    10-fold CV for one hyperparameter combination, on one dataset.
-
-    Returns tuple matching columns:
-      (dataset_idx, Loss_fn, Hidden, Batch, Patience, K-Folds,
-       LR, Dropout, Heads, MAE, RMSE)
-    """
+    """10-fold CV for one hyperparameter combination, on one dataset."""
     device = torch.device("cpu")   # joblib workers share CPU
 
     save_dir = (
@@ -172,7 +157,7 @@ def train_and_evaluate(
         no_improve = 0
 
         for epoch in range(500):
-            # ── Train ──────────────────────────────────────────────────────
+            # ── Train
             model.train()
             total_loss, n_train = 0.0, 0
             for batch in train_loader:
@@ -186,7 +171,7 @@ def train_and_evaluate(
                 total_loss += loss.item() * n_b
                 n_train    += n_b
 
-            # ── Validate ───────────────────────────────────────────────────
+            # ── Validate
             model.eval()
             total_abse, total_sque, n_val = 0.0, 0.0, 0
             epoch_preds: list[dict] = []
@@ -262,9 +247,7 @@ def train_and_evaluate(
         avg_mae, avg_rmse,
     )
 
-# ════════════════════════════════════════════════════════════════════════════
 # Main
-# ════════════════════════════════════════════════════════════════════════════
 
 def main() -> None:
     parser = argparse.ArgumentParser(
@@ -310,7 +293,6 @@ def main() -> None:
         torch.nn.L1Loss(),
         torch.nn.MSELoss(),
     ]
-    # ─────────────────────────────────────────────────────────────────────────
 
     if args.dataset == "all":
         indices = range(len(data_sets))
@@ -355,7 +337,7 @@ def main() -> None:
 
         all_results.extend(dataset_results)
 
-    # ── Summarise results ─────────────────────────────────────────────────────
+    # ── Summarise results
     cols = [
         "Dataset", "Loss_fn", "Hidden", "Batch", "Patience",
         "K-Folds", "LR", "Dropout", "Heads", "MAE", "RMSE",

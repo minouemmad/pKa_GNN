@@ -8,7 +8,7 @@ import argparse
 import shutil
 from pathlib import Path
 
-# ── Intel OpenMP runtime (required by Tinker binaries on Argon) ──────────────
+# ── Intel OpenMP runtime (required by Tinker binaries on Argon)
 _INTEL_OMP_LIB = (
     "/opt/ssoft/apps/2021.1/linux-centos7-x86_64/gcc-4.8.5"
     "/intel-oneapi-compilers-2021.2.0-sapdob5"
@@ -18,7 +18,7 @@ os.environ["LD_LIBRARY_PATH"] = (
     _INTEL_OMP_LIB + ":" + os.environ.get("LD_LIBRARY_PATH", "")
 )
 
-# ── Import Tinker_EM functions ────────────────────────────────────────────────
+# ── Import Tinker_EM functions
 # Tinker_EM.py lives in Graph_pKa/ and its default paths assume CWD = Graph_pKa/.
 # We import it and call each function with explicit pKa_GNN-relative paths so
 # the script can be run from pKa_GNN/ as CWD.
@@ -37,7 +37,7 @@ from Tinker_EM import (  # type: ignore  # noqa: E402
     filter_copy_and_iterative_neutralization,
 )
 
-# ── Paths (all anchored to pKa_GNN/ via __file__) ───────────────────────────
+# ── Paths (all anchored to pKa_GNN/ via __file__)
 INPUT_PDB_DIR    = str(PKA_GNN_DIR / "tinker_pipeline/data/fixed_pdbs")
 CLEANED_DIR      = str(PKA_GNN_DIR / "Graph_pKa/Data/2_Cleaned_PDB")
 XYZ_DIR          = str(PKA_GNN_DIR / "Graph_pKa/Data/3_PDB_XYZ")
@@ -50,9 +50,7 @@ COORDS_CSV       = str(PKA_GNN_DIR / "Graph_pKa/Data/4_Center_Moved_XYZ/TinkerXY
 SOLVENT_INFO_CSV = str(PKA_GNN_DIR / "Graph_pKa/Data/5_Dissolved_Proteins/System_Solve_Info.csv")
 
 def copy_input_pdbs(only_ids=None) -> int:
-    """Copy {PDB_ID}_input.pdb (already fixed by 00_fix_structures.py)
-    from tinker_pipeline/data/fixed_pdbs/ → Graph_pKa/Data/2_Cleaned_PDB/{PDB_ID}.pdb.
-    Skips files that already exist.  If only_ids is given, copies only those."""
+    """Copy {PDB_ID}_input.pdb (already fixed by 00_fix_structures.py) from tinker_pipeline/data/fixed_pdbs/ → Graph_pKa/Data/2_Cleaned_PDB/{PDB_ID}.pdb."""
     os.makedirs(CLEANED_DIR, exist_ok=True)
     copied = 0
     for pdb_path in sorted(Path(INPUT_PDB_DIR).glob("*/*_input.pdb")):

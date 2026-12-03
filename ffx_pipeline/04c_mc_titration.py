@@ -1,28 +1,4 @@
-"""
-04c_mc_titration.py
-
-Titration curves from ONE FFX many-body energy expansion, by pH replica-exchange
-Monte Carlo over the rotamer × protonation-state model (the MCCE idea, with
-AMOEBA / GK energies instead of Poisson-Boltzmann).
-
-Why: GenZpKa enumerates every conformation inside an energy window at one pH
-(~1 h per pH for 4PTI with a 4 kcal/mol window, and it does not recompute the
-pH term when an energy restart is reused).  But the expansion
-        E(x) = Σ_i self(i, r_i) + Σ_{i<j} pair(i, r_i, j, r_j)
-is pH independent except for FFX's acidostat term on deprotonated states,
-        bias(pH) = ln10·RT·(pKa_model − pH) − F_mod          (TitrationUtils)
-so the energies stored at pH_ref give every other pH exactly:
-        self_pH(i, r) = self_ref(i, r) + ln10·RT·(pH_ref − pH)·[r deprotonated]
-Sampling that model with Gibbs moves (one residue's full rotamer/protonation
-distribution at a time) plus pH replica exchange takes seconds, has no energy
-window, and gives all pH values at once.
-
-Inputs:  --restart  FFX energy restart (Self / Pair lines; Triple lines ignored)
-         --log      the FFX log of the run that computed the self energies
-                    (gives the residue + protonation-state name of every rotamer)
-Output:  CSV with the protonated fraction per titrating residue per pH and a
-         fitted pKa / Hill coefficient (same fit as 04b_parse_genz.py).
-"""
+"""Titration curves from ONE FFX many-body energy expansion, by pH replica-exchange Monte Carlo over the rotamer × protonation-state model (the MCCE idea, with AMOEBA / GK energies instead of Poisson-Boltzmann)."""
 from __future__ import annotations
 
 import argparse
@@ -44,12 +20,7 @@ _PAIR = re.compile(r"^Pair (\d+) (\d+), (\d+) (\d+):\s*(\S+)")
 
 
 def read_names(logs: list[Path], lr: str | None = None) -> list[list[tuple[str, int, str]]]:
-    """names[i][ri] = (chain, resnum, state name) in restart index order.
-
-    Self-energy lines are merged over all logs (a run resumed after preemption
-    only prints the energies it still had to compute).  Residue order is the
-    --lR order when given (FFX indexes residues in that order), otherwise the
-    order of first appearance."""
+    """names[i][ri] = (chain, resnum, state name) in restart index order."""
     res: dict[tuple, dict] = {}
     for log in logs:
         with open(log, errors="replace") as fh:
@@ -84,8 +55,7 @@ def read_restart(path: Path):
 
 
 def build(names, selfs, pairs, big: float = 1e4):
-    """Flatten to global state indices.  Missing self energies (pruned before
-    being computed) and NaN / missing-rotamer entries are forbidden states."""
+    """Flatten to global state indices."""
     offs, n_state = [], 0
     for res in names:
         offs.append(n_state)

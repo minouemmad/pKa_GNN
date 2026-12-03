@@ -18,7 +18,7 @@ from torch_geometric.data import Data  # noqa: F401
 from torch_geometric.loader import DataLoader
 from torch_geometric.nn import GATv2Conv, global_mean_pool
 
-# ── Configuration ─────────────────────────────────────────────────────────────
+# ── Configuration
 DEFAULT_DATASET_DIR = Path("Graph_pKa/Features/Datasets")
 DEFAULT_RESULTS_DIR = Path("Graph_pKa/Results/Training")
 RADII               = [7, 8, 9, 10, 11]
@@ -47,15 +47,9 @@ ABLATION_GROUPS: dict[str, str] = {
     "neighbour_counts":   r"^Radius_\d+A_",
     "atom_label_one_hot": r"^atom_label_oh_\d+$",
 }
-# ─────────────────────────────────────────────────────────────────────────────
 
 def _reconstruct_feature_names(feat_dir: Path, radius: int, n_cols: int) -> list[str]:
-    """Reproduce the column ordering used by 06_create_datasets.py.
-
-    Reads one feature CSV from {feat_dir}/Node_Feature_Vectors/{radius}/, drops
-    'Expt. pKa' + 'atom_label', keeps numeric columns, and appends the 10-dim
-    one-hot atom-label encoding that 06 appends.
-    """
+    """Reproduce the column ordering used by 06_create_datasets.py."""
     radius_dir = feat_dir / "Node_Feature_Vectors" / str(radius)
     candidates = sorted(radius_dir.glob("*.csv"))
     if not candidates:
@@ -73,8 +67,7 @@ def _reconstruct_feature_names(feat_dir: Path, radius: int, n_cols: int) -> list
     return names
 
 def _ablate_columns(data_list, groups: list[str], feat_dir: Path, radius: int) -> list[int]:
-    """Zero `x` columns belonging to the requested feature groups.  Returns the
-    indices that were zeroed (for logging)."""
+    """Zero `x` columns belonging to the requested feature groups."""
     if not groups or not data_list:
         return []
     n_cols = data_list[0].x.shape[1]
@@ -128,9 +121,7 @@ def set_seed(seed: int = 42) -> None:
     os.environ["PYTHONHASHSEED"] = str(seed)
     torch.set_num_threads(1)
 
-# ════════════════════════════════════════════════════════════════════════════
 # Models — multiple pH-conditioning architectures
-# ════════════════════════════════════════════════════════════════════════════
 #
 # All architectures share the same GATv2Conv backbone.  They differ only in
 # how the per-graph scalar pH (data.pH) is folded into the prediction.
@@ -159,7 +150,6 @@ def set_seed(seed: int = 42) -> None:
 #                   "pH as a weight" idea: pH multiplicatively modulates a
 #                   learned correction term, leaving the pH-independent part
 #                   intact.
-# ─────────────────────────────────────────────────────────────────────────────
 
 def _normalize_ph(ph: torch.Tensor) -> torch.Tensor:
     """Normalise a (B,) pH tensor to roughly [-1, 1].  NaN → 0 (rotopt)."""
@@ -167,19 +157,13 @@ def _normalize_ph(ph: torch.Tensor) -> torch.Tensor:
     return torch.nan_to_num(out, nan=0.0)
 
 def _ph_bucket(ph: torch.Tensor, ph_centres: torch.Tensor) -> torch.Tensor:
-    """Assign each graph's pH to the closest bucket index in *ph_centres*.
-    NaN pHs (rotopt) → bucket 0 (arbitrary; multi_branch is titrate-only anyway).
-    """
+    """Assign each graph's pH to the closest bucket index in *ph_centres*."""
     ph = torch.nan_to_num(ph, nan=ph_centres[0].item())
     diffs = (ph[:, None] - ph_centres[None, :]).abs()
     return diffs.argmin(dim=1)
 
 class GATModel(torch.nn.Module):
-    """Single-branch GATv2 with optional pH conditioning.
-
-    arch ∈ {'naive', 'concat', 'film', 'gated'} — multi_branch lives in its
-    own class below.
-    """
+    """Single-branch GATv2 with optional pH conditioning."""
 
     def __init__(
         self,
@@ -256,13 +240,7 @@ class GATModel(torch.nn.Module):
         return self.head(x)        # naive / film
 
 class MultiBranchGATModel(torch.nn.Module):
-    """Independent GATv2 branch per pH bucket; concatenated pooled embeddings.
-
-    For each graph only the matching branch's pooled embedding is non-zero;
-    the others are masked.  This realises the user's "one NN per pH, then
-    concat" idea but trained jointly so the final linear head can learn to
-    weight buckets.
-    """
+    """Independent GATv2 branch per pH bucket; concatenated pooled embeddings."""
 
     def __init__(
         self,
@@ -311,11 +289,8 @@ def build_model(arch: str, input_dim: int, args) -> torch.nn.Module:
         )
     return GATModel(input_dim, args.hidden, args.heads, args.dropout,
                     edge_dim=edge_dim, arch=arch)
-# ─────────────────────────────────────────────────────────────────────────────
 
-# ════════════════════════════════════════════════════════════════════════════
 # Training helpers
-# ════════════════════════════════════════════════════════════════════════════
 
 def _predict(model, loader) -> list[dict]:
     """Run *model* over *loader*; return one prediction record per graph."""
@@ -353,13 +328,7 @@ def train_one_fold(
     patience: int,
     min_epoch: int = 60,
 ) -> tuple[list[dict], int]:
-    """Train with early stopping on an INNER validation split.
-
-    The outer test fold is never used for model selection: it is only scored
-    with the checkpoint that minimised inner-validation MAE.  (Previously the
-    reported fold doubled as the early-stopping set, biasing CV low.)
-    Returns (test_predictions_at_best_val_epoch, best_epoch).
-    """
+    """Train with early stopping on an INNER validation split."""
     best_mae   = float("inf")
     best_epoch = 0
     no_improve = 0
@@ -396,17 +365,10 @@ def train_one_fold(
     return _predict(model, test_loader), best_epoch
 
 
-# ════════════════════════════════════════════════════════════════════════════
 # Grouping for CV (sequence-cluster aware)
-# ════════════════════════════════════════════════════════════════════════════
 
 def _seq30_clusters(manifest_path: Path) -> dict[str, str]:
-    """Map PDB ID -> sequence-identity(>30%) cluster label from PKAD-R.
-
-    The manifest's `seq_id_30` column names a related entry (e.g. '1EX3.A');
-    links are merged with union-find so transitive homologs share a cluster.
-    PDBs without a link form their own cluster.
-    """
+    """Map PDB ID -> sequence-identity(>30%) cluster label from PKAD-R."""
     man = pd.read_csv(manifest_path)
     parent: dict[str, str] = {}
 
@@ -439,8 +401,7 @@ def _make_groups(data_list: list, mode: str, manifest_path: Path) -> list[str]:
 
 
 def _metrics(df: pd.DataFrame) -> dict:
-    """Pooled metrics for model and residue-type-mean baseline (graph level and
-    per-residue after averaging pH replicates)."""
+    """Pooled metrics for model and residue-type-mean baseline (graph level and per-residue after averaging pH replicates)."""
     e  = df["Predicted_pKa"] - df["True_pKa"]
     eb = df["Baseline_pKa"]  - df["True_pKa"]
     agg = (df.groupby(["PDB_ID", "Chain_ID", "Residue_Number", "Residue_Name"])
@@ -471,9 +432,7 @@ def _physics_metrics(df: pd.DataFrame) -> dict:
     return {"physics_n_residues": len(r),
             "physics_residue_RMSE": float(np.sqrt(((r.p - r.t) ** 2).mean()))}
 
-# ════════════════════════════════════════════════════════════════════════════
 # Per-dataset training
-# ════════════════════════════════════════════════════════════════════════════
 
 def train_dataset(
     dataset_idx: int,
@@ -580,9 +539,7 @@ def train_dataset(
     return {"dataset_idx": dataset_idx, "radius_A": radius, "input_dim": input_dim,
             "group_split": group_mode, **m}
 
-# ════════════════════════════════════════════════════════════════════════════
 # Main
-# ════════════════════════════════════════════════════════════════════════════
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Train GATv2 pKa model (07_train.py)")

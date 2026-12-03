@@ -16,7 +16,7 @@ from torch_geometric.data import Data
 from torch_geometric.loader import DataLoader
 from torch_geometric.nn import GATv2Conv, global_mean_pool
 
-# ── Default paths (relative to CWD = pKa_GNN root) ───────────────────────────
+# ── Default paths (relative to CWD = pKa_GNN root)
 DATASET_DIR = Path("Graph_pKa/Features_Paper/Datasets")
 MODEL_DIR   = Path("Graph_pKa/Results/Training_Paper/models")
 RESULTS_DIR = Path("Graph_pKa/Results/Predictions_Paper_FFX")
@@ -25,11 +25,8 @@ NODE_DIR    = Path("Graph_pKa/Features_Paper/Node_Feature_Vectors")
 
 RADII                  = [7, 8, 9, 10, 11]
 NUM_ATOM_LABEL_CLASSES = 9   # paper uses 9 classes (no sidechain-S)
-# ─────────────────────────────────────────────────────────────────────────────
 
-# ════════════════════════════════════════════════════════════════════════════
 # Model -- must match GATModelPaper in 08_train_paper.py exactly
-# ════════════════════════════════════════════════════════════════════════════
 
 class GATModelPaper(torch.nn.Module):
     """Single GATv2Conv layer -> mean pool -> Linear (paper architecture)."""
@@ -59,20 +56,13 @@ def _load_state_dict(path: Path, map_location: str = "cpu") -> dict:
         return torch.load(path, map_location=map_location)
 
 def _infer_arch(state_dict: dict) -> tuple[int, int]:
-    """Infer (hidden_channels, heads) from a saved state dict.
-
-    GATv2Conv with concat=True stores:
-      conv1.att  : shape [1, heads, hidden]
-      out.weight : shape [1, hidden * heads]
-    """
+    """Infer (hidden_channels, heads) from a saved state dict."""
     att_shape = state_dict["conv1.att"].shape   # (1, heads, hidden)
     heads  = int(att_shape[1])
     hidden = int(att_shape[2])
     return hidden, heads
 
-# ════════════════════════════════════════════════════════════════════════════
 # Build datasets from CSV (predict mode)
-# ════════════════════════════════════════════════════════════════════════════
 
 def _parse_stem(stem: str):
     """Parse {PDB}_{chain}_{resseq}.{ResName} -> (pdb_id, chain_id, resseq, residue_name)."""
@@ -86,11 +76,7 @@ def _parse_stem(stem: str):
     return pdb_id, chain_id, resseq, residue_name
 
 def build_data_list_from_csv(adj_dir: Path, node_dir: Path, radius: int) -> list:
-    """Build a list of PyG Data objects from Features_Paper CSVs.
-
-    Mirrors the dataset-building logic in Graph_pKa/Predict.py but uses
-    the paper-exact feature layout (4-class residue OHE, 9-class atom labels).
-    """
+    """Build a list of PyG Data objects from Features_Paper CSVs."""
     node_subdir = node_dir / str(radius)
     if not node_subdir.exists():
         raise FileNotFoundError(f"Node feature directory not found: {node_subdir}")
@@ -158,20 +144,14 @@ def build_data_list_from_csv(adj_dir: Path, node_dir: Path, radius: int) -> list
 
     return data_list
 
-# ════════════════════════════════════════════════════════════════════════════
 # Inference helpers
-# ════════════════════════════════════════════════════════════════════════════
 
 def run_inference(
     model: GATModelPaper,
     data_list: list,
     batch_size: int = 32,
 ) -> pd.DataFrame:
-    """Run model over the full data_list in eval mode.
-
-    Returns a DataFrame with one row per graph containing metadata and
-    Predicted_pKa (plus True_pKa when available).
-    """
+    """Run model over the full data_list in eval mode."""
     loader = DataLoader(data_list, batch_size=batch_size, shuffle=False)
     model.eval()
     rows: list[dict] = []
@@ -212,9 +192,7 @@ def _compute_metrics(df: pd.DataFrame) -> dict[str, float]:
         "RMSE": float(np.sqrt(mean_squared_error(true, pred))),
     }
 
-# ════════════════════════════════════════════════════════════════════════════
 # Main
-# ════════════════════════════════════════════════════════════════════════════
 
 def main() -> None:
     parser = argparse.ArgumentParser(
@@ -267,7 +245,7 @@ def main() -> None:
         print(f"Dataset {dataset_idx}  (neighbourhood radius {radius} Å)")
         print(f"{'='*60}")
 
-        # ── Load or build data_list ────────────────────────────────────────
+        # ── Load or build data_list
         if args.predict_mode:
             print("  Building dataset from CSV files (predict mode)…")
             data_list = build_data_list_from_csv(
@@ -288,7 +266,7 @@ def main() -> None:
         input_dim = data_list[0].x.shape[1]
         print(f"  {len(data_list)} graphs, input_dim={input_dim}")
 
-        # ── Discover trained fold models ───────────────────────────────────
+        # ── Discover trained fold models
         ds_model_dir = args.model_dir / f"dataset_{dataset_idx}"
         if not ds_model_dir.exists():
             print(f"  WARNING: model dir not found: {ds_model_dir}")
@@ -303,7 +281,7 @@ def main() -> None:
 
         print(f"  Found {len(model_paths)} fold model(s).")
 
-        # ── Collect per-fold predictions ───────────────────────────────────
+        # ── Collect per-fold predictions
         fold_rows: list[dict] = []
         # Map graph index -> list of Predicted_pKa values across folds
         preds_by_graph: defaultdict[int, list[float]] = defaultdict(list)
@@ -329,7 +307,7 @@ def main() -> None:
         pd.DataFrame(fold_rows).to_csv(per_fold_csv, index=False)
         print(f"  Per-fold predictions -> {per_fold_csv}")
 
-        # ── Average predictions across folds ──────────────────────────────
+        # ── Average predictions across folds
         avg_rows: list[dict] = []
         for i, preds in sorted(preds_by_graph.items()):
             g = data_list[i]
@@ -349,7 +327,7 @@ def main() -> None:
         avg_df.to_csv(avg_csv, index=False)
         print(f"  Averaged predictions  -> {avg_csv}")
 
-        # ── Metrics ────────────────────────────────────────────────────────
+        # ── Metrics
         if "True_pKa" in avg_df.columns:
             overall = _compute_metrics(avg_df)
             print(
@@ -377,7 +355,7 @@ def main() -> None:
         else:
             print("  No True_pKa available -- skipping metric computation.")
 
-    # ── Summary ───────────────────────────────────────────────────────────────
+    # ── Summary
     if summary_rows:
         summary_csv = args.results_dir / "summary_metrics.csv"
         summary_df  = pd.DataFrame(summary_rows)

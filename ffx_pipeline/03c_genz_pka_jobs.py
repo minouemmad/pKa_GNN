@@ -1,35 +1,5 @@
-"""
-03c_genz_pka_jobs.py
-
-Physics pKa estimates from FFX GenZpKa (Boltzmann-weighted protonation
-populations over the ManyBody rotamer x protonation-state ensemble), replacing
-the old "full-protein rotamer job + 4 discrete-pH titration jobs" scheme.
-
-Why: the discrete 4-pH titration states carried ~no pKa information (GLU
-almost never protonated at pH 3.94, LYS/TYR/CYS above the 8.55 grid) and the
-whole-protein rotamer optimisation is what made big proteins take days.
-
-Per protein (one SGE job, restartable — every step has a done-marker):
-  1. Coarse minimise the SSBOND-aware v2 input            ({ID}_input.pdb_2)
-  2. GenZpKa at REF_PH with --pF  → full energy expansion + energy restart
-     restricted (--lR) to titratable residues near labelled sites + their
-     packing shell, chain-aware (FFX's own --oT/--iC selection uses a
-     substring match on residue numbers and ignores chains, so we build it).
-  3. GenZpKa at every other grid pH with --eR <restart> --rCS: pair / 3-body
-     energies are pH independent, only self energies (which carry the pH
-     bias) are recomputed — far cheaper than a full run per pH.
-  4. Final Minimize of the REF_PH structure with --saveInduced
-     --savePermanentMoments (GNN node features).  Guarded so restarts don't
-     spawn extra .pdb_N files.
-
-Outputs: data/fixed_pdbs_v2/{ID}/genz/pH{X}/  (logs + populations) — parsed by
-04b_parse_genz.py into a per-residue physics pKa table.
-
-Usage:
-  python 03c_genz_pka_jobs.py --dry                # write job scripts only
-  python 03c_genz_pka_jobs.py --only 135L          # submit one protein
-  python 03c_genz_pka_jobs.py                      # submit all not yet done
-"""
+"""Physics pKa estimates from FFX GenZpKa (Boltzmann-weighted protonation populations over the ManyBody rotamer x protonation-state ensemble), replacing the old "full-protein rotamer job + 4 discrete-pH titration jobs" scheme.
+python 03c_genz_pka_jobs.py --dry                # write job scripts only"""
 from __future__ import annotations
 
 import argparse
@@ -83,7 +53,7 @@ gk-radius solute
 """
 
 
-# ── Structure parsing / residue selection ────────────────────────────────────
+# ── Structure parsing / residue selection
 
 def read_residues(pdb: Path) -> tuple[list[dict], set[tuple[str, str]]]:
     """Residues in file order with side-chain coordinates, plus SSBOND Cys keys."""
@@ -140,7 +110,7 @@ def lr_string(res: list[dict]) -> str:
     return ",".join(f"{(r['chain'].strip() or 'A')}{r['num']}" for r in res)
 
 
-# ── Job script ───────────────────────────────────────────────────────────────
+# ── Job script
 
 def job_script(pdb_id: str, d: Path, lr: str, large: bool, args) -> str:
     q    = args.large_queue if large else args.queue

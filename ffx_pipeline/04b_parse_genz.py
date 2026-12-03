@@ -1,20 +1,4 @@
-"""
-04b_parse_genz.py
-
-Parse GenZpKa outputs written by 03c_genz_pka_jobs.py and turn per-pH
-protonation populations into a per-residue physics pKa.
-
-For every titrating residue r and grid pH:
-    f_r(pH) = (protonated Boltzmann weight) / (total Boltzmann weight)
-Fit the Hill / Henderson–Hasselbalch form
-    f(pH) = 1 / (1 + 10**(n * (pH - pKa)))
-and also report the linear-interpolated 50 % crossing.  Residues that never
-cross 0.5 on the grid are censored (pKa reported at the grid edge, flagged).
-
-Output: data/genz_pka.csv  — one row per titrating residue, joined with the
-PKAD-R experimental pKa where available.  Columns pKa_phys / hill / censored
-feed 05_prepare_features.py (Δ-learning target = expt − pKa_phys).
-"""
+"""Parse GenZpKa outputs written by 03c_genz_pka_jobs.py and turn per-pH protonation populations into a per-residue physics pKa."""
 from __future__ import annotations
 
 import re
@@ -42,8 +26,7 @@ def parse_log(log: Path) -> tuple[list[tuple[str, str, float]], float]:
 
 
 def assign_chains(entries: list[tuple[str, str, float]], sel: pd.DataFrame) -> list[tuple[str, str, str, float]]:
-    """GenZpKa prints name+number without chain; walk the (file-ordered)
-    selection list and match numbers in order to recover chain IDs."""
+    """GenZpKa prints name+number without chain; walk the (file-ordered) selection list and match numbers in order to recover chain IDs."""
     queue = list(zip(sel.chain.astype(str), sel.num.astype(str), sel.name))
     out, k = [], 0
     for name, num, w in entries:

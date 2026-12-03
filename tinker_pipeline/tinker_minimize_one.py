@@ -11,7 +11,7 @@ from pathlib import Path
 
 _TINKER_BIN = "/Dedicated/schnieders/programs/tinker-tools/bin"
 
-# ── Intel OpenMP runtime (required by Tinker binaries on Argon) ──────────────
+# ── Intel OpenMP runtime (required by Tinker binaries on Argon)
 _INTEL_OMP_LIB = (
     "/opt/ssoft/apps/2021.1/linux-centos7-x86_64/gcc-4.8.5"
     "/intel-oneapi-compilers-2021.2.0-sapdob5"
@@ -25,12 +25,11 @@ os.environ["LD_LIBRARY_PATH"] = (
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("OMP_STACKSIZE", "512m")
 
-# ── Paths (all relative to CWD = pKa_GNN/) ───────────────────────────────────
+# ── Paths (all relative to CWD = pKa_GNN/)
 NEUTRAL_DIR  = "Graph_pKa/Data/6_Neutralized_System"
 MIN_DIR      = "Graph_pKa/Data/7_Energy_Minimization_Systems"
 COORDS_CSV   = "Graph_pKa/Data/4_Center_Moved_XYZ/TinkerXYZ_coords.csv"
 PARAM_FILE   = "Graph_pKa/Tinker_params/amoebabio18.prm"   # absolute path passed to keyfile
-# ─────────────────────────────────────────────────────────────────────────────
 
 # RMS gradient convergence criterion — matches the paper's minimize.x call
 RMS_GRADIENT = "1"

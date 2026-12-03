@@ -21,7 +21,7 @@ try:
 except ImportError:
     raise SystemExit("mdtraj not found. Install with: conda install -c conda-forge mdtraj")
 
-# ── Configuration ─────────────────────────────────────────────────────────────
+# ── Configuration
 PDB_DIR  = os.environ.get("PAPER_PDB_DIR",  "data/fixed_pdbs")
 MANIFEST = os.environ.get("PAPER_MANIFEST", "data/manifest.csv")
 # Separate output root so paper-exact outputs don't clobber existing Feature files
@@ -65,9 +65,7 @@ BACKBONE_H     = {"H", "HN", "H1", "H2", "H3", "HA", "HA2", "HA3"}
 logging.basicConfig(level=logging.INFO, format="%(levelname)s  %(message)s")
 log = logging.getLogger(__name__)
 
-# ════════════════════════════════════════════════════════════════════════════
 # Parsing
-# ════════════════════════════════════════════════════════════════════════════
 
 def parse_pdb(path: str) -> pd.DataFrame:
     rows: list[dict] = []
@@ -107,11 +105,7 @@ def parse_uind(path: str) -> dict[int, tuple[float, float, float]]:
     return dipoles
 
 def parse_uperm(path: str) -> dict[int, tuple[float, float, float, float]]:
-    """Parse FFX .uperm permanent-multipole file.
-
-    Format per atom row: <serial> <name> <q> <dx> <dy> <dz> <Qxx> <Qyy> <Qzz> <Qxy> <Qxz> <Qyz>
-    Returns {serial: (q, dx, dy, dz)} (monopole + permanent dipole).
-    """
+    """Parse FFX .uperm permanent-multipole file."""
     out: dict[int, tuple[float, float, float, float]] = {}
     with open(path) as fh:
         for line in fh:
@@ -127,9 +121,7 @@ def parse_uperm(path: str) -> dict[int, tuple[float, float, float, float]]:
                 continue
     return out
 
-# ════════════════════════════════════════════════════════════════════════════
 # Atom classification
-# ════════════════════════════════════════════════════════════════════════════
 
 def classify_backbone_sidechain(atom_name: str) -> str:
     return "BB" if (atom_name in BACKBONE_HEAVY or atom_name in BACKBONE_H) else "SC"
@@ -138,21 +130,14 @@ def assign_atom_label(atom_name: str, bb_sc: str) -> int:
     key_char = "CA" if atom_name == "CA" else atom_name[0]
     return ATOM_LABEL_MAP.get((key_char, bb_sc), -1)
 
-# ════════════════════════════════════════════════════════════════════════════
 # Local backbone frame (matches original Tinker_Output_Processing.py exactly)
-# ════════════════════════════════════════════════════════════════════════════
 
 def _normalize(v: np.ndarray) -> np.ndarray:
     n = np.linalg.norm(v)
     return v / n if n > 0 else v
 
 def build_local_frame(ca: np.ndarray, c: np.ndarray, o: np.ndarray):
-    """
-    x-axis  along CA→C
-    z-axis  normal to CA-C-O plane
-    y-axis  z × x (right-handed)
-    Returns (R [3×3], origin [CA coords]).
-    """
+    """x-axis  along CA→C z-axis  normal to CA-C-O plane y-axis  z × x (right-handed) Returns (R [3×3], origin [CA coords])."""
     x_axis = _normalize(c - ca)
     z_axis = _normalize(np.cross(c - ca, o - c))
     y_axis = np.cross(z_axis, x_axis)
@@ -160,13 +145,7 @@ def build_local_frame(ca: np.ndarray, c: np.ndarray, o: np.ndarray):
     return R, ca
 
 def compute_local_frame_coords(df: pd.DataFrame) -> pd.DataFrame:
-    """Add recalculated_x/y/z; rotate Dipole_X/Y/Z into local frame.
-
-    Also preserves lab-frame copies of the dipoles (needed for rotation-
-    invariant edge features such as the AMOEBA charge-dipole and dipole-
-    dipole interaction terms).  Lab-frame copies are written to columns
-    `Dipole_lab_X/Y/Z` and `PermDipole_lab_X/Y/Z`.
-    """
+    """Add recalculated_x/y/z; rotate Dipole_X/Y/Z into local frame."""
     df = df.reset_index(drop=True)
     rx = np.full(len(df), np.nan)
     ry = np.full(len(df), np.nan)
@@ -237,27 +216,10 @@ def compute_local_frame_coords(df: pd.DataFrame) -> pd.DataFrame:
 
     return df
 
-# ════════════════════════════════════════════════════════════════════════════
 # Rotation-invariant dipole scalars
-# ════════════════════════════════════════════════════════════════════════════
 
 def compute_dipole_invariants(df: pd.DataFrame, cutoff: float = 9.0) -> pd.DataFrame:
-    """Add rotation-invariant scalar features derived from the (lab-frame)
-    induced and permanent dipoles.  These replace the raw dipole components
-    as node features, since a non-equivariant GAT cannot interpret raw
-    components in a per-residue local frame.
-
-    For each atom i we compute (per dipole μ ∈ {induced, permanent}):
-
-        ‖μ_i‖                                — magnitude
-        μ̂_i · ẑ_local                       — alignment with backbone normal
-        μ_i · E_i                            — Coulomb-field projection,
-                                                the polarisation-energy
-                                                contribution
-
-    where E_i = Σ_{j heavy, j≠i, |r_ij|<cutoff} q_j (r_j-r_i) / |r_ij|^3
-    is the Coulomb field at i from neighbouring atomic charges.
-    """
+    """Add rotation-invariant scalar features derived from the (lab-frame) induced and permanent dipoles."""
     from scipy.spatial import cKDTree
 
     df = df.reset_index(drop=True)
@@ -269,7 +231,7 @@ def compute_dipole_invariants(df: pd.DataFrame, cutoff: float = 9.0) -> pd.DataF
 
     coords = df[["x","y","z"]].to_numpy(dtype=float)
 
-    # --- z-axis alignment uses local-frame dipoles (Dipole_Z is z-component
+    # z-axis alignment uses local-frame dipoles (Dipole_Z is z-component
     #     in the per-residue local frame after compute_local_frame_coords).
     eps = 1e-12
     if have_lab_ind:
@@ -291,7 +253,7 @@ def compute_dipole_invariants(df: pd.DataFrame, cutoff: float = 9.0) -> pd.DataF
         else:
             df["PermDipole_align_z"] = 0.0
 
-    # --- Coulomb field projection (uses lab-frame dipoles & charges)
+    # Coulomb field projection (uses lab-frame dipoles & charges)
     if have_charge and (have_lab_ind or have_lab_perm) and n > 1:
         q = df["atomic_charge"].to_numpy(dtype=float)
         tree  = cKDTree(coords)
@@ -319,9 +281,7 @@ def compute_dipole_invariants(df: pd.DataFrame, cutoff: float = 9.0) -> pd.DataF
 
     return df
 
-# ════════════════════════════════════════════════════════════════════════════
 # Neighbour counts (MDAnalysis)
-# ════════════════════════════════════════════════════════════════════════════
 
 def compute_neighbor_counts(pdb_path: str, df: pd.DataFrame) -> pd.DataFrame:
     u      = mda.Universe(pdb_path)
@@ -363,9 +323,7 @@ def compute_neighbor_counts(pdb_path: str, df: pd.DataFrame) -> pd.DataFrame:
 
     return nbr_df
 
-# ════════════════════════════════════════════════════════════════════════════
 # H-bonds and SASA (mdtraj)
-# ════════════════════════════════════════════════════════════════════════════
 
 def compute_hbonds_sasa(pdb_path: str, n_atoms: int) -> pd.DataFrame:
     try:
@@ -397,9 +355,7 @@ def compute_hbonds_sasa(pdb_path: str, n_atoms: int) -> pd.DataFrame:
             "SASA_Value":                    0.0,
         })
 
-# ════════════════════════════════════════════════════════════════════════════
 # Adjacency matrix (distance-based, self-loops included)
-# ════════════════════════════════════════════════════════════════════════════
 
 def build_adjacency_matrix(res_df: pd.DataFrame) -> pd.DataFrame:
     coords = res_df[["x", "y", "z"]].values.astype(float)
@@ -411,9 +367,7 @@ def build_adjacency_matrix(res_df: pd.DataFrame) -> pd.DataFrame:
     names = res_df["name"].tolist()
     return pd.DataFrame(adj, index=names, columns=names)
 
-# ════════════════════════════════════════════════════════════════════════════
 # Find completed FFX jobs
-# ════════════════════════════════════════════════════════════════════════════
 
 def find_completed_jobs(pdb_dir: str) -> list[tuple[str, str, str, str | None]]:
     d = Path(pdb_dir)
@@ -429,9 +383,7 @@ def find_completed_jobs(pdb_dir: str) -> list[tuple[str, str, str, str | None]]:
         jobs.append((pdb_id, str(pdb_path), str(uind), uperm_path))
     return jobs
 
-# ════════════════════════════════════════════════════════════════════════════
 # Main
-# ════════════════════════════════════════════════════════════════════════════
 
 def main() -> None:
     os.makedirs(ADJ_DIR, exist_ok=True)

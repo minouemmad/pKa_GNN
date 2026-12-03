@@ -12,7 +12,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from scipy.stats import wilcoxon
 
-# ───────────────────────────── config ──────────────────────────────
+# config
 RADII = [7, 8, 9, 10, 11]
 DATASET_IDX = {7: 0, 8: 1, 9: 2, 10: 3, 11: 4}  # 07_train naming
 PRIMARY_RADIUS = 9
@@ -45,8 +45,7 @@ def _key(df: pd.DataFrame) -> pd.Series:
     )
 
 def _agg_titrate(df: pd.DataFrame) -> pd.DataFrame:
-    """Titrate mode has multiple pH copies per residue; average predictions
-    over copies to get one residue-level prediction matching rotopt."""
+    """Titrate mode has multiple pH copies per residue; average predictions over copies to get one residue-level prediction matching rotopt."""
     grp = df.groupby(KEY_COLS, as_index=False).agg(
         True_pKa=("True_pKa", "first"),
         Predicted_pKa=("Predicted_pKa", "mean"),
@@ -103,7 +102,7 @@ def main():
     out_dir    = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # ── load everything ───────────────────────────────────────────
+    # ── load everything
     # data[tag][radius] = DataFrame with key, True_pKa, Predicted_pKa, abs_err
     data: dict[str, dict[int, pd.DataFrame]] = {tag: {} for tag in CONDITIONS}
     for tag, subdir in CONDITIONS.items():
@@ -116,7 +115,7 @@ def main():
             else:
                 log.warning(f"{tag} r={r}: missing")
 
-    # ── summary by radius (overall) ───────────────────────────────
+    # ── summary by radius (overall)
     summary_rows = []
     for tag in CONDITIONS:
         for r in RADII:
@@ -132,7 +131,7 @@ def main():
     summary.to_csv(out_dir / "summary_by_radius.csv", index=False)
     log.info(f"wrote {out_dir/'summary_by_radius.csv'}")
 
-    # ── paired tests on intersection per radius ───────────────────
+    # ── paired tests on intersection per radius
     paired_rows = []
     for r in RADII:
         if not all(r in data[tag] for tag in CONDITIONS):
@@ -169,7 +168,7 @@ def main():
     paired.to_csv(out_dir / "paired_tests_by_radius.csv", index=False)
     log.info(f"wrote {out_dir/'paired_tests_by_radius.csv'}")
 
-    # ── per-residue-type breakdown ────────────────────────────────
+    # ── per-residue-type breakdown
     per_res_rows = []
     for tag in CONDITIONS:
         for r in RADII:
@@ -189,7 +188,7 @@ def main():
     per_res.to_csv(out_dir / "per_residue_by_radius.csv", index=False)
     log.info(f"wrote {out_dir/'per_residue_by_radius.csv'}")
 
-    # ── plots ─────────────────────────────────────────────────────
+    # ── plots
     # 1. MAE vs radius (4 lines)
     fig, ax = plt.subplots(figsize=(7, 5))
     colors = {"rot_withDip": "tab:blue", "rot_noDip": "tab:cyan",
@@ -260,7 +259,7 @@ def main():
         fig.savefig(out_dir / "per_residue_heatmap.png", dpi=160)
         plt.close(fig)
 
-    # ── stdout headline ──────────────────────────────────────────
+    # ── stdout headline
     print("\n=== SUMMARY (overall MAE) ===")
     piv = summary.pivot(index="radius", columns="condition", values="MAE")
     piv = piv.reindex(columns=list(CONDITIONS.keys()))

@@ -12,7 +12,7 @@ PHYSEDGE = ROOT / "tinker_pipeline" / "Graph_pKa" / "Net_FFX138_PhysEdge"
 OUT      = ROOT / "Graph_pKa" / "Presentation_FFX"
 OUT.mkdir(parents=True, exist_ok=True)
 
-# ─── load and merge both sweep summaries / per-fold tables ──────────────────
+# load and merge both sweep summaries / per-fold tables
 sum_e = pd.read_csv(ELECTRO  / "sweep_electrostatics_138_summary.csv")
 sum_p = pd.read_csv(PHYSEDGE / "sweep_physedge_138_summary.csv")
 pf_e  = pd.read_csv(ELECTRO  / "sweep_electrostatics_138_perfold.csv")
@@ -55,7 +55,7 @@ for v in variants:
 forest = pd.DataFrame(rows).sort_values("mean_d").reset_index(drop=True)
 print(forest.to_string(index=False))
 
-# ─── figure ──────────────────────────────────────────────────────────────────
+# figure
 plt.rcParams.update({"font.size": 10})
 fig = plt.figure(figsize=(15.5, 6.8))
 # Wide left panel for forest, narrower right panel for distribution.

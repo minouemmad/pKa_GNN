@@ -36,7 +36,7 @@ RES_COLORS = {
     "CYS": "#8c564b",
 }
 
-# ────────────────────────────── helpers ──────────────────────────────────────
+# helpers
 def fold_metrics(df: pd.DataFrame) -> dict:
     err = (df["Predicted_pKa"] - df["True_pKa"])
     g = (
@@ -66,9 +66,7 @@ def per_residue_table(df: pd.DataFrame) -> pd.DataFrame:
           .sort_values("MAE")
     )
 
-# ════════════════════════════════════════════════════════════════════════════
 # 1.  GAT architecture diagram
-# ════════════════════════════════════════════════════════════════════════════
 print("[1] GAT architecture …")
 fig, ax = plt.subplots(figsize=(13, 5.0))
 ax.set_xlim(0, 13); ax.set_ylim(0, 5); ax.axis("off")
@@ -134,9 +132,7 @@ ax.text(0.1, 0.45,
 plt.savefig(OUT / "01_gat_architecture.png", dpi=170, bbox_inches="tight")
 plt.close()
 
-# ════════════════════════════════════════════════════════════════════════════
 # 2.  rotopt full138 — radius sweep (FFX only)
-# ════════════════════════════════════════════════════════════════════════════
 print("[2] rotopt radius sweep …")
 rotopt_dir = FFX_RES / "Training_rotopt_naive_full138_allR" / "predictions"
 rows = []
@@ -170,9 +166,7 @@ plt.tight_layout()
 plt.savefig(OUT / "02_rotopt_radius.png", dpi=170, bbox_inches="tight")
 plt.close()
 
-# ════════════════════════════════════════════════════════════════════════════
 # 3.  rotopt — per-residue analysis at r=9 Å
-# ════════════════════════════════════════════════════════════════════════════
 print("[3] rotopt per-residue …")
 rotopt_r9 = pd.read_csv(rotopt_dir / "dataset_2_all_folds.csv")
 per_res = per_residue_table(rotopt_r9)
@@ -236,9 +230,7 @@ plt.tight_layout()
 plt.savefig(OUT / "03_rotopt_per_residue.png", dpi=170, bbox_inches="tight")
 plt.close()
 
-# ════════════════════════════════════════════════════════════════════════════
 # 4.  rotopt — error vs experimental pKa (calibration)
-# ════════════════════════════════════════════════════════════════════════════
 print("[4] rotopt error calibration …")
 fig, ax = plt.subplots(figsize=(8.5, 4.5))
 err = rotopt_r9["Predicted_pKa"] - rotopt_r9["True_pKa"]
@@ -259,9 +251,7 @@ plt.tight_layout()
 plt.savefig(OUT / "04_rotopt_residuals.png", dpi=170, bbox_inches="tight")
 plt.close()
 
-# ════════════════════════════════════════════════════════════════════════════
 # 5.  Feature-engineering sweep (FFX-rotopt prepped graphs)
-# ════════════════════════════════════════════════════════════════════════════
 print("[5] feature-engineering sweep …")
 electro_pf = pd.read_csv(SWEEP_DIR / "Net_FFX138_Electro" /
                          "sweep_electrostatics_138_perfold.csv")
@@ -339,9 +329,7 @@ plt.tight_layout()
 plt.savefig(OUT / "05_feature_engineering.png", dpi=170, bbox_inches="tight")
 plt.close()
 
-# ════════════════════════════════════════════════════════════════════════════
 # 6.  Permutation importance (FFX-rotopt graphs)
-# ════════════════════════════════════════════════════════════════════════════
 print("[6] permutation importance …")
 imp_paths = [
     ("Charge baseline",  SWEEP_DIR / "Net_FFX138_PhysEdge" / "perm_importance_Charge.csv"),
@@ -382,9 +370,7 @@ plt.tight_layout()
 plt.savefig(OUT / "06_perm_importance.png", dpi=170, bbox_inches="tight")
 plt.close()
 
-# ════════════════════════════════════════════════════════════════════════════
 # 7.  TITRATION — full ~198-residue completed set, residue-grouped CV
-# ════════════════════════════════════════════════════════════════════════════
 print("[7] titration full set …")
 tit_runs = {
     "rotopt-only (138 PDBs)":

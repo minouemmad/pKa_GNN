@@ -191,12 +191,7 @@ def predict_unlabeled_data(model, data_list, output_csv):
     return predictions
 
 def average_predictions_across_folds(predictions_dir, num_folds=10):
-    """Average predictions from all folds for each dataset.
-    
-    Args:
-        predictions_dir: Directory containing prediction CSV files
-        num_folds: Number of folds (default 10)
-    """
+    """Average predictions from all folds for each dataset."""
     import glob
     
     # Get all unique dataset numbers

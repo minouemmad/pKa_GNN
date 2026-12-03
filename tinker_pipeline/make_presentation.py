@@ -15,7 +15,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 RADII = [7, 8, 9, 10, 11]
 
-# ────────────────────────────── helpers ──────────────────────────────────────
+# helpers
 def metrics(df: pd.DataFrame) -> dict:
     """Compute MAE / RMSE averaged across folds."""
     g = df.groupby("fold").apply(
@@ -51,7 +51,7 @@ def load_run_dataset0(run_dir: Path) -> dict | None:
     df = pd.read_csv(f)
     return {**metrics(df), "df": df}
 
-# ────────────────────────────── 1. ROTOPT vs TINKER ──────────────────────────
+# 1. ROTOPT vs TINKER
 print("[1/6] rotopt vs tinker per-radius …", flush=True)
 rotopt_df = load_run_per_radius(FFX    / "Results" / "Training_rotopt_naive_full138_allR")
 tinker_df = load_run_per_radius(TINKER / "Results" / "Training_Tinker_Paper")
@@ -100,7 +100,7 @@ plt.tight_layout()
 plt.savefig(OUT / "fig_rotopt_vs_tinker.png", dpi=160, bbox_inches="tight")
 plt.close()
 
-# ────────────────────────────── 2. PER-RESIDUE MAE (rotopt) ──────────────────
+# 2. PER-RESIDUE MAE (rotopt)
 print("\n[2/6] per-residue breakdown (rotopt full138 @ r=9) …", flush=True)
 rdir = FFX / "Results" / "Training_rotopt_naive_full138_allR" / "predictions" / "dataset_2_all_folds.csv"
 rotopt_r9 = pd.read_csv(rdir)
@@ -162,7 +162,7 @@ plt.tight_layout()
 plt.savefig(OUT / "fig_per_residue.png", dpi=160, bbox_inches="tight")
 plt.close()
 
-# ────────────────────────────── 3. FEATURE ENGINEERING SUMMARY ───────────────
+# 3. FEATURE ENGINEERING SUMMARY
 print("\n[3/6] feature-engineering combined sweep …", flush=True)
 electro_pf = pd.read_csv(TINKER / "Net_FFX138_Electro" / "sweep_electrostatics_138_perfold.csv")
 phys_pf    = pd.read_csv(TINKER / "Net_FFX138_PhysEdge" / "sweep_physedge_138_perfold.csv")
@@ -261,7 +261,7 @@ if imp_data:
     plt.savefig(OUT / "fig_perm_importance.png", dpi=160, bbox_inches="tight")
     plt.close()
 
-# ────────────────────────────── 4. TITRATION ROTOP SNEAK PEEK ────────────────
+# 4. TITRATION ROTOP SNEAK PEEK
 print("\n[4/6] titration rotop sneak peek (subset49) …", flush=True)
 seeds = [42, 7, 123]
 arches = ["naive", "film", "gated"]
@@ -309,7 +309,7 @@ if not tit_df.empty:
     plt.savefig(OUT / "fig_titration_rotop.png", dpi=160, bbox_inches="tight")
     plt.close()
 
-# ────────────────────────────── 5. GAT ARCHITECTURE DIAGRAM ──────────────────
+# 5. GAT ARCHITECTURE DIAGRAM
 print("\n[5/6] GAT architecture diagram …", flush=True)
 fig, ax = plt.subplots(figsize=(13, 5.0))
 ax.set_xlim(0, 13); ax.set_ylim(0, 5); ax.axis("off")

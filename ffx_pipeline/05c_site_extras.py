@@ -1,19 +1,4 @@
-"""
-05c_site_extras.py
-
-Per-site inputs that recent protein-pKa predictors rely on, for every
-titratable residue of every FFX structure:
-
-  * PROPKA3 pKa   — cheap empirical physics; used as a feature, as a Δ-learning
-                    offset, and as the label for pretraining on unlabelled sites
-                    (PKAI pretrains on PypKa, KaML on its own tree model).
-  * ESM-2 embedding of the residue (650M, last layer) — pKALM / KaML-ESM show
-                    sequence context alone reaches RMSE ~0.7-0.8.
-
-Output: pickle {(PDB, chain, resseq, RES): {"propka": float|nan, "esm": float16[1280]}}
-
-Run (in an SGE job):  python 05c_site_extras.py --mode rotopt
-"""
+"""Per-site inputs that recent protein-pKa predictors rely on, for every titratable residue of every FFX structure:"""
 from __future__ import annotations
 
 import argparse
@@ -34,8 +19,7 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s  %(message)s")
 
 
 def _write_heavy_pdb(df, path: Path) -> None:
-    """Heavy atoms only, canonical residue names (PROPKA ignores H and does not
-    know FFX titration names)."""
+    """Heavy atoms only, canonical residue names (PROPKA ignores H and does not know FFX titration names)."""
     with open(path, "w") as fh:
         k = 0
         for r in df.itertuples(index=False):

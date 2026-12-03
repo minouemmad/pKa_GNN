@@ -1,35 +1,4 @@
-"""
-03_run_ffx_minimize.py   — SUPERSEDED by 03c_genz_pka_jobs.py (2026-11-11)
-
-Known problems with this generator (kept for reproducing the v1 results):
-  * reads data/fixed_pdbs (v1: no SSBOND records → every disulfide broken)
-  * whole-protein ManyBody rotamer job (the slow step for large proteins)
-  * FFX_MEMORY never set → ffxc ran with its 4G default heap (the "-m 22G"
-    only applies to the background Scheduler) → OOM on 3WU2 etc.
-  * requests ngpus=1 although FFX ran on CPU (no OpenMM platform set)
-  * --kPH 3.0 restrains states toward the model compound; 4-pH grid can't
-    resolve LYS/TYR/CYS
-  * final Minimize not guarded → restarts create extra .pdb_N files
-
-Generate and optionally submit SGE job scripts for:
-  1. Rotamer job  (rot_{pdb_id}.job)
-     Coarse minimize + ManyBody rotamer optimisation.
-     Output: {pdb_stem}.pdb_3
-
-  2. Per-pH titration jobs  ({pdb_id}_titrate_pH{ph}.job)  — one per TITRATION_PHS
-     Copies rotopt output, runs titration ManyBody, then final minimize with
-     --saveInduced.
-     Output: {pdb_dir}/{pdb_id}_pH{ph}.pdb_2.uind / .uperm
-
-Flags:
-  --dry       Generate scripts but do not submit to SGE.
-  --force     Regenerate + resubmit even if outputs already exist.
-              Combined with --dry: regenerates all scripts without submitting.
-  --rotamer   Submit/generate only rotamer jobs (skip titration).
-  --titrate   Submit/generate only titration jobs (skip rotamer).
-  --ph <X>    Submit/generate titration jobs only at pH X (implies --titrate).
-              Multiple --ph flags are supported (e.g. --ph 3.94 --ph 6.45).
-"""
+"""03_run_ffx_minimize.py   — SUPERSEDED by 03c_genz_pka_jobs.py (2026-11-11)"""
 
 import os
 import sys
@@ -38,7 +7,7 @@ import stat
 import subprocess
 from pathlib import Path
 
-# ── Paths ─────────────────────────────────────────────────────────────────────
+# ── Paths
 # PIPELINE_ROOT = ffx_pipeline/   (all pipeline data lives here)
 # REPO_ROOT     = pKa_GNN/        (shared files: .prm, etc.)
 PIPELINE_ROOT = Path(__file__).resolve().parent
@@ -51,15 +20,15 @@ FFX_CMD         = "/Dedicated/schnieders/maemmad/forcefieldx/bin/ffxc"
 FFX_CMD_TITRATE = "/Dedicated/schnieders/rgogal/software/forcefieldx/bin/ffxc"
 SOLUTE_PRM      = str(REPO_ROOT / "naphosphate_solute.09Feb21.prm")
 
-# ── SGE resource settings ─────────────────────────────────────────────────────
+# ── SGE resource settings
 N_GPUS      = 1
 MEM_PER_JOB = "22G"
 WALLTIME    = "10000:00:00"
 
-# ── pH values to run titration at ─────────────────────────────────────────────
+# ── pH values to run titration at
 TITRATION_PHS = [3.94, 4.4, 6.45, 8.55]
 
-# ── Flags ─────────────────────────────────────────────────────────────────────
+# ── Flags
 DRY_RUN   = "--dry"     in sys.argv
 FORCE     = "--force"   in sys.argv   # regenerate + resubmit even if done
 ONLY_ROT  = "--rotamer" in sys.argv
@@ -96,7 +65,7 @@ ACTIVE_PHS = [ph for ph in TITRATION_PHS if ph in PH_FILTER] if PH_FILTER else T
 
 LOG_FIELDS = ["pdb_id", "ph", "job_type", "job_script", "job_id", "status", "notes"]
 
-# ── Properties file writers ───────────────────────────────────────────────────
+# ── Properties file writers
 
 _FFX_PROPS_BASE = """\
 forcefield amoeba-bio-2018-cphmd
@@ -309,7 +278,7 @@ def main():
             ffx_prop, titrate_prop = write_properties_for(pdb_stem, pdb_dir)
             restart_path = str(pdb_path.parent / f"{pdb_stem}.restart")
 
-            # ── Rotamer job ──────────────────────────────────────────────────
+            # ── Rotamer job
             if RUN_ROTAMER:
                 job_name      = f"rot_{pdb_id}"
                 rotamer_script = os.path.join(JOBS_DIR, f"rot_{pdb_id}.job")
@@ -345,7 +314,7 @@ def main():
                                      "status": status, "notes": note})
                     logf.flush()
 
-            # ── Titration jobs — one per pH ──────────────────────────────────
+            # ── Titration jobs — one per pH
             if not RUN_TITRATE:
                 continue
             for ph in ACTIVE_PHS:

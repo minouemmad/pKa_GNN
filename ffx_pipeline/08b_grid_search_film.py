@@ -19,10 +19,9 @@ from sklearn.model_selection import GroupKFold
 from torch_geometric.loader import DataLoader
 from torch_geometric.nn import GATv2Conv, global_mean_pool
 
-# ── Default paths (relative to CWD = pKa_GNN root) ───────────────────────────
+# ── Default paths (relative to CWD = pKa_GNN root)
 DATASET_DIR = Path("Graph_pKa/Features_titrate/Datasets")
 RESULTS_DIR = Path("Graph_pKa/Results/Grid_Search_FFX_titrate_film")
-# ─────────────────────────────────────────────────────────────────────────────
 
 # pH conditioning normalisation — identical to 07_train.py
 _PH_MEAN = 6.0
@@ -40,9 +39,7 @@ def set_seed(seed: int = 42) -> None:
 
 set_seed(42)
 
-# ════════════════════════════════════════════════════════════════════════════
 # Data loading
-# ════════════════════════════════════════════════════════════════════════════
 
 def load_training_data(dataset_dir: Path, max_index: int = 5):
     """Load graph datasets from pickled files in *dataset_dir*."""
@@ -69,18 +66,14 @@ def load_training_data(dataset_dir: Path, max_index: int = 5):
         )
     return data_sets, input_dim
 
-# ════════════════════════════════════════════════════════════════════════════
 # pH normalisation
-# ════════════════════════════════════════════════════════════════════════════
 
 def _normalize_ph(ph: torch.Tensor) -> torch.Tensor:
     """Normalise pH ∈ [3, 9] to roughly [-1, 1].  NaN → 0."""
     out = (ph - _PH_MEAN) / _PH_STD
     return torch.nan_to_num(out, nan=0.0)
 
-# ════════════════════════════════════════════════════════════════════════════
 # Model — FiLM-conditioned GAT (mirrors GATModel(arch='film') in 07_train.py)
-# ════════════════════════════════════════════════════════════════════════════
 
 class FiLMGATConv(torch.nn.Module):
     def __init__(self, input_dim: int, hidden_channels: int,
@@ -113,9 +106,7 @@ class FiLMGATConv(torch.nn.Module):
         x = self.pool(x, data.batch)
         return self.head(x)
 
-# ════════════════════════════════════════════════════════════════════════════
 # Prediction CSV helper
-# ════════════════════════════════════════════════════════════════════════════
 
 def save_predictions_to_csv(
     all_best_predictions: list[dict],
@@ -151,9 +142,7 @@ def save_predictions_to_csv(
     df = pd.DataFrame(rows)
     df.to_csv(out_dir / "predictions.csv", index=False)
 
-# ════════════════════════════════════════════════════════════════════════════
 # Training loop (one fold)
-# ════════════════════════════════════════════════════════════════════════════
 
 def train_one_fold(
     train_data, val_data,
@@ -224,9 +213,7 @@ def train_one_fold(
 
     return best_val_mae, train_losses_, val_maes_, best_predictions
 
-# ════════════════════════════════════════════════════════════════════════════
 # Grid search for one hyperparameter combo × one dataset (residue-grouped CV)
-# ════════════════════════════════════════════════════════════════════════════
 
 def run_one_combo(
     dataset_idx: int,
@@ -297,9 +284,7 @@ def run_one_combo(
         "fold_maes":        fold_maes,
     }
 
-# ════════════════════════════════════════════════════════════════════════════
 # Main
-# ════════════════════════════════════════════════════════════════════════════
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="FFX FiLM titration grid search")
@@ -318,7 +303,7 @@ def main() -> None:
     data_sets, input_dim = load_training_data(args.dataset_dir)
     print(f"input_dim   : {input_dim}  ({len(data_sets)} radius variants)")
 
-    # ── Hyperparameter grid (matches 08_grid_search.py) ─────────────────────
+    # ── Hyperparameter grid (matches 08_grid_search.py)
     HEADS           = [4, 6, 8]
     HIDDEN_CHANNELS = [16, 32, 48, 64]
     BATCH_SIZES     = [16, 24, 32, 40]
@@ -366,7 +351,7 @@ def main() -> None:
             )
             all_results.extend(results)
 
-    # ── Save results ───────────────────────────────────────────────────────
+    # ── Save results
     flat = []
     for r in all_results:
         flat.append({k: v for k, v in r.items() if k != "fold_maes"})

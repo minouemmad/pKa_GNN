@@ -1,40 +1,5 @@
 #!/usr/bin/env python3
-"""
-01b_extend_manifest.py
-
-Add PKAD-R rows outside the "Main" classification to data/manifest.csv, but only
-where the label and the structure describe the same molecule in the same state.
-
-01_parse_and_download.py keeps "Main" rows only (653 sites, 159 proteins).  The
-other 246 rows fall into three classes; what is added and what is not:
-
-  Alt. pKa (mutant)   ADDED.  The listed PDB entry is the mutant's own structure
-                      (checked below: the residue at the mutated position must be
-                      the mutant amino acid).  These are new sites.
-  Alt. pKa (state)    ADDED only if the row's PDB entry is a structure of that
-                      state and the site is not already a Main site (oxy-Hb 1HHO,
-                      MbCO 1MBC, apo-Mb 1BVC, oxidised thioredoxin 1ERU).  Rows
-                      whose label belongs to a state with no structure (7XJD N
-                      intermediate) or that reuse the Main structure for another
-                      state (apo-calbindin on holo 4ICB, apo-Mb on 1YMB) are NOT
-                      added: the structure would contradict the label.
-  Alt. pKa            NOT added.  108 of 117 are second measurements of sites
-                      that already have a Main value (adding them double-weights
-                      those sites with conflicting labels); the other 9 are the
-                      1U2U leucine zipper, which PKAD-R itself says must not be
-                      used together with 1FMH.
-
-Still excluded everywhere (as in 01): N-/C-termini, residues absent from the
-structure, and pKa values reported as bounds or approximations (">11", "~11").
-Treating a bound as a number would bias the labels.
-
-Repeated measurements of the same added site are averaged.
-
-The added rows carry their PKAD-R 30 % / 90 % sequence-identity cluster ids, so
-the cluster-grouped CV keeps every variant of a protein in the same fold.
-
-Run:  python 01b_extend_manifest.py [--dry]
-"""
+"""Add PKAD-R rows outside the "Main" classification to data/manifest.csv, but only where the label and the structure describe the same molecule in the same state."""
 import argparse
 import re
 import shutil
@@ -110,8 +75,7 @@ def pdb_residues(pdb_id: str) -> dict:
 
 
 def mutation_ok(row, res) -> tuple:
-    """The PDB must carry the mutant residue.  'R158C (R136C in PDB)' → use the
-    in-PDB numbering; 'E75P/P76H' → every listed substitution must match."""
+    """The PDB must carry the mutant residue.  'R158C (R136C in PDB)' → use the in-PDB numbering; 'E75P/P76H' → every listed substitution must match."""
     txt = str(row["Mut. Pos."])
     m = re.search(r"\(([^)]*) in PDB\)", txt)
     txt = m.group(1) if m else txt

@@ -29,7 +29,7 @@ PAIRS_PER_MODE = [
     ("noPerm-vs-noDip", "noPerm", "noDip"),  # which contributes more?
 ]
 
-# ─────────────────────────── helpers ───────────────────────────
+# helpers
 def _key(df: pd.DataFrame) -> pd.Series:
     return (df["PDB_ID"].astype(str) + "|" +
             df["Chain_ID"].astype(str) + "|" +
@@ -70,7 +70,7 @@ def _bootstrap_dmae(a: np.ndarray, b: np.ndarray, n_boot: int, seed: int):
     lo, hi = np.percentile(boot, [2.5, 97.5])
     return float(d.mean()), float(lo), float(hi)
 
-# ─────────────────────────── main ──────────────────────────────
+# main
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root",    type=Path, default=ROOT_DEFAULT)
@@ -173,7 +173,7 @@ def main():
     best = pd.DataFrame(best_rows)
     best.to_csv(out / "best_per_mode.csv", index=False)
 
-    # ── plots ────────────────────────────────────────────────
+    # ── plots
     cond_color = {"full": "tab:blue", "noDip": "tab:orange",
                   "noPerm": "tab:green", "noElec": "tab:red"}
     for m in MODES:
@@ -250,7 +250,7 @@ def main():
         fig.savefig(out / f"per_residue_heatmap_{m}_r{best_radius}.png", dpi=160)
         plt.close(fig)
 
-    # ── stdout headline ─────────────────────────────────────
+    # ── stdout headline
     print("\n=== OVERALL MAE (rows=radius, cols=condition) ===")
     for m in MODES:
         print(f"\n[{m}]")

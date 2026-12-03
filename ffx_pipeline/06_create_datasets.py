@@ -13,7 +13,7 @@ import torch
 import torch.nn.functional as F
 from torch_geometric.data import Data
 
-# ── Configuration ───────────────────────────────────────────────────────────────
+# ── Configuration
 DEFAULT_FEAT_DIR = Path("Graph_pKa/Features")  # legacy fallback when --mode not given
 RADII            = [7, 8, 9, 10, 11]
 
@@ -27,21 +27,12 @@ _PH_SUFFIX_RE = re.compile(r"__pH(?P<ph>-?\d+(?:\.\d+)?)$")
 NUM_ATOM_LABEL_CLASSES = 10   # labels 0-9; 9 = sidechain S (CYS)
 EDGE_FEAT_DIR_NAME     = "Edge_Features"   # sibling of Adjacency_Matrices/
 EDGE_FEAT_COLS         = ["dx", "dy", "dz", "distance"]  # 4 edge features
-# ─────────────────────────────────────────────────────────────────────────────
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s  %(message)s")
 log = logging.getLogger(__name__)
 
 def parse_stem(stem: str) -> tuple[str, str, int, str, float | None]:
-    """Parse a feature-CSV stem into (pdb_id, chain, resseq, res_name, pH).
-
-    Stem formats produced by 05_prepare_features.py::
-
-        rotopt : '{PDB}_{chain}_{resseq}.{ResName}'
-        titrate: '{PDB}_{chain}_{resseq}.{ResName}__pH{pH}'
-
-    pH is None for rotopt-mode stems.
-    """
+    """Parse a feature-CSV stem into (pdb_id, chain, resseq, res_name, pH)."""
     # Strip optional pH suffix
     m  = _PH_SUFFIX_RE.search(stem)
     ph: float | None = None
@@ -98,12 +89,12 @@ def build_data_list(adj_dir: Path, node_dir: Path, radius: int) -> list[Data]:
             skipped_bad += 1
             continue
 
-        # ── Load adjacency matrix ─────────────────────────────────────────
+        # ── Load adjacency matrix
         adj_mat    = pd.read_csv(adj_path, header=0, index_col=0).values
         adj_tensor = torch.tensor(adj_mat, dtype=torch.int)
         edge_index = torch.stack(adj_tensor.nonzero(as_tuple=True), dim=0)
 
-        # ── Load edge features (dx, dy, dz, distance in local frame) ─────
+        # ── Load edge features (dx, dy, dz, distance in local frame)
         bond_path = bond_dir / f"{stem}_bonds.csv"
         edge_attr: torch.Tensor | None = None
         if bond_path.exists():
@@ -114,7 +105,7 @@ def build_data_list(adj_dir: Path, node_dir: Path, radius: int) -> list[Data]:
                 bond_df[EDGE_FEAT_COLS].values, dtype=torch.float
             )
 
-        # ── Load node features ────────────────────────────────────────────
+        # ── Load node features
         nf = pd.read_csv(feat_path, header=0)
 
         if "atom_label" not in nf.columns:

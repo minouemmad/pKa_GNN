@@ -1,0 +1,21 @@
+#!/bin/bash
+# usage: CPHMD_ROOT=<dir> FFXC=<ffxc> qsub -V -t 1-N build.job "ID1 ID2 ..."
+# Needs $CPHMD_ROOT/<ID>/{<ID>.pdb (constant-pH PDB), <ID>_solv.key} and $FFX_EXAMPLES.
+#$ -N cph_build
+#$ -q UI,all.q
+#$ -pe smp 16
+#$ -l h_rt=08:00:00
+#$ -j y
+#$ -cwd
+#$ -S /bin/bash
+export FFX_MEMORY=24G
+E=${FFX_EXAMPLES:?}
+ID=$(echo $1 | cut -d' ' -f$SGE_TASK_ID)
+cd ${CPHMD_ROOT:?}/$ID || exit 1
+cp $E/waterbox.xyz $E/waterbox.properties $E/nacl.pdb $E/nacl.ions .
+cp ${ID}_solv.key ${ID}.key
+${FFXC:?} -Dpj.nt=$NSLOTS Solvator --sFi waterbox.xyz --iFi nacl.pdb -p 9.0 --pH 7.0 -s 1 ${ID}.pdb > solvate.log 2>&1 || exit 1
+mv ${ID}.pdb_2 ${ID}_solv.pdb
+$FFXC -Dpj.nt=$NSLOTS Minimize -e 1.0 ${ID}_solv.pdb > minimize.log 2>&1 || exit 1
+mv ${ID}_solv.pdb_2 ${ID}_solv_min.pdb
+echo "BUILD_DONE $ID"

@@ -13,7 +13,7 @@ import torch
 import torch.nn.functional as F
 from torch_geometric.data import Data
 
-# ── Default paths (paper-exact FFX features) ──────────────────────────────────
+# ── Default paths (paper-exact FFX features)
 FEAT_DIR   = Path("Graph_pKa/Features_Paper")
 ADJ_DIR    = FEAT_DIR / "Adjacency_Matrices" / "With_Self_Loop"
 NODE_DIR   = FEAT_DIR / "Node_Feature_Vectors"

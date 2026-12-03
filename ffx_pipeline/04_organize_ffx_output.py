@@ -8,23 +8,16 @@ import shutil
 import sys
 from pathlib import Path
 
-# ── Configuration ─────────────────────────────────────────────────────────────
+# ── Configuration
 PDB_DIR    = Path("data/fixed_pdbs")
 REPORT_CSV = Path("data/organize_report.csv")
 
-# ─────────────────────────────────────────────────────────────────────────────
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s  %(message)s")
 log = logging.getLogger(__name__)
 
 def collect_protein_ids(root: Path) -> list[str]:
-    """Collect every PDB ID present in the flat root directory.
-
-    Identified by any file matching ``*_fixed.pdb`` (the canonical fixed
-    structure produced by 02_fix_structures.py) *or* ``*.properties``
-    (created by 03_run_ffx_minimize.py) that matches the 4-character PDB ID
-    pattern.  Sub-directories are ignored so we can re-run safely.
-    """
+    """Collect every PDB ID present in the flat root directory."""
     ids: set[str] = set()
 
     import re
@@ -56,15 +49,7 @@ def collect_protein_ids(root: Path) -> list[str]:
 # The function returns (source_path, dest_path) or None if the source doesn't exist.
 
 def _plan_for_protein(root: Path, pdb: str) -> dict[str, tuple[Path, Path]]:
-    """Build a {label: (src, dst)} map for all files belonging to *pdb*.
-
-    Labels (for reporting):
-        properties, properties_min, properties_min2,
-        input, coarse, rotamer,
-        final_pdb, final_uind, final_restart,
-        fallback_pdb, fallback_uind,     ← step-4 ran on step-1 output
-        misc_*                            ← anything else matching {PDB}_*
-    """
+    """Build a {label: (src, dst)} map for all files belonging to *pdb*."""
     d  = root          # source directory (flat)
     sd = root / pdb    # destination subdirectory
 
@@ -175,7 +160,7 @@ def organize(root: Path, dry_run: bool) -> None:
             }
         )
 
-    # ── Summary ───────────────────────────────────────────────────────────────
+    # ── Summary
     log.info("")
     log.info("=== Summary ===")
     log.info(f"  complete    : {counts['complete']:4d}  (step-4 finished, ready for 04_prepare_features.py)")
@@ -184,7 +169,7 @@ def organize(root: Path, dry_run: bool) -> None:
     if not dry_run:
         log.info(f"  total files moved: {total_moved}")
 
-    # ── Write CSV report ──────────────────────────────────────────────────────
+    # ── Write CSV report
     if not dry_run and report_rows:
         REPORT_CSV.parent.mkdir(parents=True, exist_ok=True)
         with open(REPORT_CSV, "w", newline="") as fh:

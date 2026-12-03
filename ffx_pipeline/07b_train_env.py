@@ -1,32 +1,5 @@
-"""
-07b_train_env.py
-
-Equivariant message passing (PaiNN-style scalar + vector channels) over the
-AMOEBA environment graphs from 05b_env_graphs.py, plus the ingredients current
-protein-pKa predictors use (KaML, pKALM, PKAI, DeepKa):
-
-  * Δ-learning target: pKa − offset, offset ∈ {model-compound pKa, PROPKA pKa,
-    FFX many-body physics pKa}.                                 (--offset)
-  * ESM-2 embedding of the titrating residue, projected with heavy dropout.
-                                                                (--esm)
-  * PROPKA shift as a site feature.                             (--propka-feat)
-  * Pretraining on PROPKA shifts of every titratable site (labelled or not) in
-    proteins outside the test / validation clusters, then fine-tuning on
-    experiment.                                                 (--pretrain)
-  * Seed ensembles and GNN + tree ensembles are formed by 08_aggregate.py.
-
-Node inputs are rotation-invariant scalars plus two vector channels (permanent
-and induced dipoles); messages use only distances and unit vectors, so the
-network is rotation-equivariant by construction.
-
-Evaluation: seq30 sequence-cluster folds from cv_common.make_folds (identical
-for every model), inner validation split for early stopping, pooled per-residue
-metrics vs the residue-type-mean baseline.
-
-Run one fold (SGE array task) or all folds:
-  python 07b_train_env.py --graphs F/env_graphs_all.pkl --extras F/site_extras.pkl \
-      --offset model --esm --propka-feat --pretrain --fold $SGE_TASK_ID --results-dir R/exp
-"""
+"""EnvPaiNN: equivariant message passing over the AMOEBA environment graphs from 05b_env_graphs.py.
+python 07b_train_env.py --graphs F/env_graphs_all.pkl --extras F/site_extras.pkl --offset model --esm --propka-feat --pretrain --fold N --results-dir R/exp"""
 from __future__ import annotations
 
 import argparse
@@ -57,7 +30,7 @@ FULL = {"ASP": "Aspartate", "GLU": "Glutamate", "HIS": "Histidine", "LYS": "Lysi
 ESM_DIM = 1280
 
 
-# ── Data ─────────────────────────────────────────────────────────────────────
+# ── Data
 
 def _key(g: dict) -> tuple:
     return (g["pdb_id"], g["chain"], g["res_id"], g["res_name"])
@@ -65,9 +38,7 @@ def _key(g: dict) -> tuple:
 
 def to_pyg(g: dict, offset_mode: str, gf_mean, gf_std, extras: dict,
            propka_feat: bool, target: str = "expt") -> Data | None:
-    """target='expt': y = experimental pKa − offset.
-    target='propka': y = PROPKA shift from the model pKa (pretraining; the PROPKA
-    feature is masked so the task is not trivial)."""
+    """target='expt': y = experimental pKa − offset. target='propka': y = PROPKA shift from the model pKa (pretraining; the PROPKA feature is masked so the task is not trivial)."""
     model_pka = t07._MODEL_PKA[FULL[g["res_name"]]]
     ex = extras.get(_key(g), {})
     propka = ex.get("propka", float("nan"))
@@ -107,7 +78,7 @@ def to_pyg(g: dict, offset_mode: str, gf_mean, gf_std, extras: dict,
     return d
 
 
-# ── Model ────────────────────────────────────────────────────────────────────
+# ── Model
 
 class RBF(nn.Module):
     def __init__(self, n: int, cutoff: float):
@@ -182,7 +153,7 @@ class EnvPaiNN(nn.Module):
         return self.head(torch.cat(feats, -1)).view(-1)
 
 
-# ── Training / CV ────────────────────────────────────────────────────────────
+# ── Training / CV
 
 def pretrain(model, data, epochs: int, lr: float, wd: float, batch: int) -> None:
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=wd)

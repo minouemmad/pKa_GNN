@@ -1,0 +1,58 @@
+#!/bin/bash
+#$ -q UI-GPU,all.q
+#$ -l gpu=true
+#$ -l ngpus=1
+#$ -pe smp 2
+#$ -l h_rt=96:00:00
+#$ -r y
+#$ -notify
+#$ -j y
+#$ -cwd
+#$ -S /bin/bash
+# usage: CPHMD_ROOT=<dir> FFXC=<ffxc> CPHMD_IDS="ID1 ID2" qsub -V -t 1-16 equil.job
+# Array task = (protein, pH window): 1 ns each at 100, 200, 300 K with lambdas fixed, in restartable 100 ps chunks.
+# MODE=test runs 2000 steps only.
+source /Dedicated/schnieders/programs/stack-2021.1.sh >/dev/null 2>&1
+export FFX_MEMORY=16G
+R=${CPHMD_ROOT:?}
+FFXC=${FFXC:?}
+T=${SGE_TASK_ID/undefined/9}
+MODE=${MODE:-run}
+ID=$(echo ${CPHMD_IDS:?} | cut -d' ' -f$(( (T-1)/8 + 1 )))
+K=$(( (T-1)%8 ))
+PH=$(grep '^pH.Windows' $R/$ID/${ID}_solv.key | awk -v f=$((K+2)) '{print $f}')
+S=${ID}_solv
+NCYC=10; CSTEPS=100000
+D=$R/$ID/w$K
+[ $MODE = test ] && { D=$R/test; NCYC=1; CSTEPS=2000; rm -rf $D; }
+mkdir -p $D; cd $D
+cp -n $R/$ID/$S.key $R/$ID/${S}_min.pdb .
+echo "$(date) host $(hostname) $ID window $K pH $PH mode $MODE"
+trap 'echo "pre-empted, requeue"; kill $PID 2>/dev/null; wait $PID; exit 99' TERM USR1 USR2
+prev=
+for t in 100 200 300; do
+  n=${S}_${t}k
+  done_c=$(cat $n.part*.log 2>/dev/null | grep -c "Completed  *$CSTEPS time steps")
+  if [ $done_c -lt $NCYC ]; then
+    if [ $done_c -eq 0 ]; then
+      rm -f $n.dyn $n.esv $n.arc
+      cp ${S}_min.pdb $n.pdb
+      [ -n "$prev" ] && cp $prev.dyn $n.dyn && cp $prev.esv $n.esv
+    fi
+    log=$n.part$(date +%s).log
+    $FFXC -Dpj.nt=$NSLOTS PhDynamics -Dplatform=OMM --mdE OpenMM --cycles $((NCYC-done_c)) --titrationSteps 1 --coordinateSteps $CSTEPS -t $t \
+      -Dguess.titration.state=true -Dlambda.tautomer.initial=0.0 -Dfix.titration.lambda=true -Dfix.tautomer.lambda=true -Dkey=$S.key \
+      -i Stochastic --dt 1.0 --pH $PH $n.pdb > $log 2>&1 &
+    PID=$!; wait $PID; rc=$?
+    done_c=$(cat $n.part*.log | grep -c "Completed  *$CSTEPS time steps")
+    if [ $done_c -lt $NCYC ]; then
+      # eviction from all.q can kill FFX before the trap runs; a signal death (rc>=128) means requeue, not failure
+      [ $rc -ge 128 ] && [ $MODE != test ] && { echo "FFX killed (rc=$rc) at ${t}K, $done_c/$NCYC chunks; requeue"; exit 99; }
+      echo "FAILED at ${t}K ($done_c/$NCYC cycles), see $D/$log"; grep -m5 -E 'SEVERE|Exception|rror' $log
+      [ $MODE = test ] && exit 100; exit 1
+    fi
+  fi
+  echo "$(date) ${t}K done"
+  prev=$n
+done
+echo "EQUIL_DONE $ID $K"

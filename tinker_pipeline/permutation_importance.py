@@ -57,12 +57,7 @@ CANDIDATE_FEATURES = {
 }
 
 def get_feature_layout(dataset_dir: Path, ds_idx: int) -> tuple[list, list[str]]:
-    """Return (data_list, expected_column_order) for a dataset.
-
-    The column ordering must mirror what 03_create_datasets.py produces:
-    numeric columns from the saved CSV (in CSV order) MINUS dropped columns,
-    followed by 9-dim atom_label OHE.
-    """
+    """Return (data_list, expected_column_order) for a dataset."""
     pkl = dataset_dir / f"data_list_{ds_idx}.pkl"
     with open(pkl, "rb") as fh:
         data_list = pickle.load(fh)
@@ -70,13 +65,7 @@ def get_feature_layout(dataset_dir: Path, ds_idx: int) -> tuple[list, list[str]]
 
 def find_feature_indices(input_dim: int, feat_dir: Path, dataset_dir: Path,
                          ds_idx: int, drop_cols: list[str]) -> dict[str, list[int]]:
-    """Determine {group_name: [column_indices]} into data.x.
-
-    The dataset's column order matches 03_create_datasets.py:
-        kept_numeric_cols = [c for c in CSV_numeric_cols if c not in drop_cols]
-        feat = kept_numeric_cols  (dim = len(kept))
-             + atom_label_one_hot (dim = 9, appended at end)
-    """
+    """Determine {group_name: [column_indices]} into data.x."""
     node_dir = feat_dir / "Node_Feature_Vectors" / "9"
     sample_csv = next(node_dir.glob("*.csv"))
     nf = pd.read_csv(sample_csv, header=0)
@@ -116,8 +105,7 @@ def find_feature_indices(input_dim: int, feat_dir: Path, dataset_dir: Path,
 
 def evaluate(model: torch.nn.Module, loader: DataLoader, perm_idxs: list[int] | None,
              rng: np.random.Generator) -> float:
-    """Compute MAE on loader; if perm_idxs is given, permute those columns of x
-    across all nodes in each batch before forward pass."""
+    """Compute MAE on loader; if perm_idxs is given, permute those columns of x across all nodes in each batch before forward pass."""
     model.eval()
     total_abse = 0.0
     n = 0
